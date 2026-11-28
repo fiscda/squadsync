@@ -408,7 +408,14 @@ func (a *App) RemoveVendeg(ctx context.Context, felhasznaloID, esemenyID, vendeg
 				return err
 			}
 		}
-		return q.DeleteVendeg(ctx, v.ID)
+		if err := q.DeleteVendeg(ctx, v.ID); err != nil {
+			return err
+		}
+		if v.Kind == domain.VendegFelhasznalo {
+			// No longer a Resztvevo: their calendar event goes (#24).
+			return a.requestNaptarSync(ctx, q, e.ID, v.FelhasznaloID)
+		}
+		return nil
 	})
 	if err != nil {
 		return err
