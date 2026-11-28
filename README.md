@@ -64,6 +64,28 @@ Without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, Google Calendar sync is o
 
 When connecting, everyone sees Google's "Google hasn't verified this app" warning once: click **Advanced** → **Go to Squad Sync (unsafe)**. The unverified app allows 100 users over its lifetime.
 
+### 1d. Authorize the Spotify owner account for Lejátszási lista (optional)
+
+Every Lejátszási lista is a public playlist on **one** owner account (ADR-0006). Without `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_REFRESH_TOKEN`, the Kiegészítő can still be switched on but says "A Spotify nincs beállítva", and no songs can be added.
+
+The owner account needs **Spotify Premium**: development-mode apps stop working when the owner's Premium lapses.
+
+1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and log in with the owner account. Accept the developer terms if asked.
+2. Click **Create app**:
+   - **App name**: "Squad Sync"; **App description**: anything.
+   - **Redirect URIs**: add exactly `http://127.0.0.1:8888/callback` and click **Add**. Spotify refuses `localhost`; a loopback IP literal over plain HTTP is allowed.
+   - **Which API/SDKs are you planning to use?**: tick **Web API**.
+   - Tick the terms checkbox and click **Save**.
+3. Open the app → **Settings** → **Basic Information**. Copy the **Client ID** into `SPOTIFY_CLIENT_ID`, click **View client secret** and copy it into `SPOTIFY_CLIENT_SECRET`.
+4. Only if you authorize with a different Spotify account than the one that created the app: **Settings** → **User Management**, add that account's name and email (development mode allows 5 users).
+5. With both values in `.env`, run:
+
+   ```sh
+   make spotify-auth
+   ```
+
+   It prints Spotify's consent URL (scopes `playlist-modify-public playlist-modify-private`) and listens on `http://127.0.0.1:8888/callback`. Open the URL in a browser logged in as the owner, click **Agree**, and the terminal prints `SPOTIFY_REFRESH_TOKEN=…`. Put that line in `.env` and restart `make dev`. This is a one-time step; run it again only if the owner revokes the app's access (Spotify account → **Manage apps**).
+
 ### 2. Configure the environment
 
 ```sh
@@ -82,6 +104,7 @@ Fill in `.env`:
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The values from step 1. Go uses them too, to exchange the code when a Felhasználó links a further Discord account. |
 | `DISCORD_BOT_TOKEN`, `DISCORD_DEV_GUILD_ID` | Optional: the values from step 1b. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional: the values from step 1c. Next.js builds Google's consent URL with the id; Go exchanges the code and calls the Calendar API with both. |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` | Optional: the values from step 1d. Only Go uses them. |
 
 The Makefile exports everything in `.env` to both servers, so there's no separate `.env` inside `squadsync-fe/` or `squadsync-be/`.
 
@@ -142,12 +165,16 @@ make lint   # cd squadsync-fe && bun run lint && bunx tsc --noEmit
    - Syncing is a durable `gcal_sync` job per (Felhasználó, Esemény) (`squadsync-be/internal/app/google_naptar.go`). The first one creates the "Squad Sync" calendar. An event exists while the Esemény is Véglegesítve or Lezajlott and the Felhasználó is a Résztvevő. If Google refuses the token, `/fiok` says to connect again.
    - Disconnecting (`DELETE /felhasznalo/google-naptar`) forgets the token, deletes the "Squad Sync" calendar and then revokes the token (both best effort), so connecting again starts with a fresh calendar. Connecting again after a broken connection keeps the calendar and rewrites every event (recreating the calendar if it was deleted).
    - Google must grant `calendar.app.created`; if the person unticks it on the consent page, Go refuses with code `google_scope_missing`.
+8. **Lejátszási lista** (ADR-0006, `squadsync-be/internal/app/lejatszasi_lista.go`):
+   - Switching it on (or copying an Esemény that has it) schedules a durable `lejatszasi_lista_letrehozas` job, unless a playlist is stored or being created. It creates a public "<cím> – Squad Sync" playlist on the owner account (`POST /me/playlists`). The playlist is never deleted.
+   - Résztvevők add songs (Dalok) from Véglegesítve on, by pasting a Spotify track link or URI on the Esemény page or with `/zene link:<link> [esemeny:<Esemény>]` in Discord. A track is on a list at most once. Each Dal is added on Spotify by a durable `dal_hozzaadas` job (`POST /playlists/{id}/items`); one added while the playlist is still being created waits for it. Its name and artists come from `GET /tracks/{id}`.
+   - Its adder or the Szervező removes a Dal; a durable `dal_torles` job takes it off the playlist (`DELETE /playlists/{id}/items`).
 
 ## Go backend layout
 
 | Package | Contents |
 | --- | --- |
-| `cmd/squadsync` | `main`. It reads the environment, migrates and serves. `squadsync migrate` only migrates. |
+| `cmd/squadsync` | `main`. It reads the environment, migrates and serves. `squadsync migrate` only migrates; `squadsync spotify-auth` runs the one-time Spotify owner authorization. |
 | `internal/app` | **The application core.** Every use case is a method on `app.App`, which is the test seam. Generic errors live in `app.go`; area-specific errors live in that area's file. |
 | `internal/domain` | Plain domain types (`Felhasznalo`, `DiscordAccount`). |
 | `internal/store` | SQLite: open (WAL, busy timeout, `BEGIN IMMEDIATE`), embedded migrations (`migrations/`) and queries. Use `Store.InTx` for transactions. |

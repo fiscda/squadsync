@@ -133,5 +133,5 @@ Kaja is the Kiegészítő for deciding what to eat. An Étkezés is one meal, a 
 _Avoid_: Food poll, meal vote, suggestion, Egyeztetés (that word is the Esemény state)
 
 **Lejátszási lista**:
-The Kiegészítő that gives an Esemény a shared Spotify playlist, to which Résztvevők add songs.
+The Kiegészítő that gives an Esemény a shared Spotify playlist, to which Résztvevők add songs. Each song on it is a **Dal**.
 _Avoid_: Playlist, Spotify, zene (as a noun for the feature)
