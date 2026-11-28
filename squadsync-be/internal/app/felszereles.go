@@ -98,8 +98,8 @@ type TetelAllas struct {
 	CanEdit bool
 }
 
-// Felszereles returns the Esemeny's Felszereles list. A non-Tag gets
-// ErrNotFound; while it is switched off, ErrKiegeszitoOff.
+// Felszereles returns the Esemeny's Felszereles list. Anyone but a Tag
+// or a Vendeg gets ErrNotFound; while it is switched off, ErrKiegeszitoOff.
 func (a *App) Felszereles(ctx context.Context, felhasznaloID, esemenyID string) (Felszereles, error) {
 	q := a.store.Queries
 	e, err := requireKiegeszitoOn(ctx, q, esemenyID, felhasznaloID, domain.Felszereles)
@@ -314,8 +314,8 @@ func (a *App) UpdateTetel(ctx context.Context, felhasznaloID, esemenyID, tetelID
 	return nil
 }
 
-// DeleteTetel deletes a Tetel with its claims. A non-Tag, or a Tetel of
-// another Esemeny, gets ErrNotFound; anyone but its adder and the Szervezo
+// DeleteTetel deletes a Tetel with its claims. Anyone but a Tag or a
+// Vendeg, or a Tetel of another Esemeny, gets ErrNotFound; anyone but its adder and the Szervezo
 // ErrNotPermitted; plus the errors of requireKiegeszitoOn and
 // requireSetupAllowed.
 func (a *App) DeleteTetel(ctx context.Context, felhasznaloID, esemenyID, tetelID string) error {

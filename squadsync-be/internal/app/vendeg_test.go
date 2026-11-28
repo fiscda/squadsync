@@ -725,3 +725,149 @@ func TestAVendegCantBecomeTheSzervezo(t *testing.T) {
 	answerFor(t, w, "bela", w.nagyi, 0, domain.Igen)
 	expectErr(t, "handing over to Vera", w.h.App.HandOverSzervezo(context.Background(), "anna", w.d.ID, "vera"), app.ErrNotEligibleSzervezo)
 }
+
+func TestALeavingTagsNameOnlyVendegekGoToTheSzervezo(t *testing.T) {
+	w := newVendegWorld(t)
+	ctx := context.Background()
+	switchKiegeszito(t, w.h, "anna", w.d.ID, domain.Koltsegek, true)
+	w = w.confirmed(t)
+	addKiadas(t, w.h, "anna", w.d.ID, app.KiadasInput{Description: "Szállás", Amount: 4000})
+
+	// Bela leaves: Nagyi stays a Resztvevo, now Anna's.
+	if err := w.h.App.LeaveCsoport(ctx, "bela", w.c.ID); err != nil {
+		t.Fatalf("LeaveCsoport: %v", err)
+	}
+	d := detail(t, w.h, "anna", w.d.ID)
+	nagyi := d.Vendegek[0]
+	if nagyi.Name != "Nagyi" || nagyi.AddedBy != "anna" || !nagyi.CanAnswer {
+		t.Fatalf("Nagyi after Bela left = %+v, want Anna's", nagyi)
+	}
+	if got := resztvevoNames(d); got != "Anna Nagyi* Vera*" {
+		t.Fatalf("resztvevok = %q", got)
+	}
+	// Anna answers for her now, and pays her share.
+	if got := egyenlegek(koltsegek(t, w.h, "anna", w.d.ID)); got != "anna:4000/2000/2000 vera:0/1000/-1000 bela:0/1000/-1000" {
+		t.Fatalf("egyenlegek = %s", got)
+	}
+	expectErr(t, "Bela answering for Nagyi", w.h.App.SetVendegVisszajelzes(ctx, "bela", w.d.ID, w.d.Idopontok[0].ID, nagyi.ID, domain.Nem), app.ErrNotFound)
+
+	// Anna's press confirms Nagyi in the Elszamolas.
+	setLezajlott(t, w.h, w.d)
+	confirmKiadasok(t, w.h, w.d.ID, "anna")
+	if e := elszamolasOf(t, w.h, "anna", w.d.ID); names(e.Megerositettek) != "Anna Nagyi" {
+		t.Fatalf("megerositettek = %q", names(e.Megerositettek))
+	}
+}
+
+func TestTheSzervezoGetsNoDropOutDMAboutTheirOwnVendeg(t *testing.T) {
+	w := newVendegWorld(t)
+	ctx := context.Background()
+	kuzin, err := w.h.App.AddVendeg(ctx, "anna", w.d.ID, "Kuzin")
+	if err != nil {
+		t.Fatalf("AddVendeg: %v", err)
+	}
+	answerFor(t, w, "anna", kuzin, 0, domain.Igen)
+	confirm(t, w.h, "anna", w.d, 0)
+	answerFor(t, w, "anna", kuzin, 0, domain.Nem)
+	if dms := dropOutDMs(w.h); len(dms) != 0 {
+		t.Fatalf("drop-out DMs = %+v, want none", dms)
+	}
+}
+
+func TestAVendegJoiningTheCsoportIsRemovedAsVendegEvenWithKiadasok(t *testing.T) {
+	w := newVendegWorld(t)
+	ctx := context.Background()
+	switchKiegeszito(t, w.h, "anna", w.d.ID, domain.Koltsegek, true)
+	w = w.confirmed(t)
+	addKiadas(t, w.h, "vera", w.d.ID, app.KiadasInput{Description: "Bor", Amount: 600})
+	// Vera joins the Csoport: she is a Tag now, Kiadas and all.
+	m, err := w.h.App.CreateCsoportMeghivo(ctx, "anna", w.c.ID)
+	if err != nil {
+		t.Fatalf("CreateCsoportMeghivo: %v", err)
+	}
+	if _, err := w.h.App.JoinCsoport(ctx, "vera", m.Token); err != nil {
+		t.Fatalf("JoinCsoport: %v", err)
+	}
+	vera := detail(t, w.h, "anna", w.d.ID).Vendegek[1]
+	if err := w.h.App.RemoveVendeg(ctx, "anna", w.d.ID, vera.ID); err != nil {
+		t.Fatalf("RemoveVendeg(Vera, now a Tag): %v", err)
+	}
+	d := detail(t, w.h, "vera", w.d.ID)
+	if d.ViewerIsVendeg || resztvevoNames(d) != "Anna Nagyi* Vera bela" {
+		t.Fatalf("Vera as a Tag: ViewerIsVendeg=%v, resztvevok %q", d.ViewerIsVendeg, resztvevoNames(d))
+	}
+}
+
+func TestVendegDMsLinkTheWebPageWithoutTheCsoport(t *testing.T) {
+	w := newVendegWorld(t)
+	linkCsatorna(t, w.h, w.c.ID)
+	answer(t, w.h, "vera", w.d, 0, domain.Igen)
+	answer(t, w.h, "anna", w.d, 0, domain.Igen)
+	confirm(t, w.h, "anna", w.d, 0)
+
+	var ann []string
+	for _, dm := range w.h.Discord.DMsTo("discord-vera") {
+		if a := dm.Announcement; a != nil {
+			ann = append(ann, a.Headline+"|"+a.CsoportName+"|"+a.Link)
+		}
+	}
+	expectLines(t, "Vera's announcements", ann, "✅ Véglegesítve||"+esemenyURL(w.d.ID))
+
+	runAt(t, w.h, firstStart.Add(-24*time.Hour))
+	for _, dm := range w.h.Discord.DMs() {
+		e := dm.Emlekezteto
+		if e == nil {
+			continue
+		}
+		want := "Péntek esték"
+		if dm.DiscordID == "discord-vera" {
+			want = ""
+		}
+		if e.CsoportName != want {
+			t.Fatalf("emlekezteto to %s names the Csoport %q, want %q", dm.DiscordID, e.CsoportName, want)
+		}
+	}
+}
+
+func TestTheDiscordMessageCountsVendegekOnTop(t *testing.T) {
+	w := newVendegWorld(t)
+	answer(t, w.h, "anna", w.d, 0, domain.Igen)
+	answer(t, w.h, "vera", w.d, 0, domain.Igen)
+	answerFor(t, w, "bela", w.nagyi, 0, domain.Talan)
+	edits := w.h.Discord.Edits()
+	if len(edits) == 0 {
+		t.Fatalf("no edited Esemeny message")
+	}
+	line := edits[len(edits)-1].Message.Idopontok[0]
+	if line.Igen != 1 || line.VendegIgen != 1 || line.VendegTalan != 1 || line.Helyezes != 1 {
+		t.Fatalf("line = %+v", line)
+	}
+}
+
+func TestAVendegFindsTheirEsemenyekAgain(t *testing.T) {
+	w := newVendegWorld(t)
+	ctx := context.Background()
+	// A second Esemeny Vera is a Vendeg of, which ends.
+	other := propose(t, w.h, "anna", w.c.ID, 1)
+	m, err := w.h.App.CreateEsemenyMeghivo(ctx, "anna", other.ID)
+	if err != nil {
+		t.Fatalf("CreateEsemenyMeghivo: %v", err)
+	}
+	if _, err := w.h.App.JoinEsemeny(ctx, "vera", m.Token); err != nil {
+		t.Fatalf("JoinEsemeny: %v", err)
+	}
+	cancelEsemeny(t, w.h, "anna", other.ID)
+	propose(t, w.h, "anna", w.c.ID, 1) // not Vera's
+
+	list, err := w.h.App.VendegEsemenyek(ctx, "vera")
+	if err != nil {
+		t.Fatalf("VendegEsemenyek: %v", err)
+	}
+	if len(list) != 2 || list[0].ID != w.d.ID || list[1].ID != other.ID {
+		t.Fatalf("Vera's Esemenyek = %+v, want the active one, then the cancelled one", list)
+	}
+	// A Tag who once was a Vendeg finds it through the Csoport instead.
+	if list, err := w.h.App.VendegEsemenyek(ctx, "cecil"); err != nil || len(list) != 0 {
+		t.Fatalf("Cecil's = %+v, %v; want none", list, err)
+	}
+}

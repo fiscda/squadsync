@@ -206,8 +206,8 @@ func (d szallasData) agyNelkul(resztvevok []domain.Resztvevo) []domain.Resztvevo
 	return out
 }
 
-// Szallas returns the Esemeny's Szallas. A non-Tag gets ErrNotFound; while
-// it is switched off, ErrKiegeszitoOff.
+// Szallas returns the Esemeny's Szallas. Anyone but a Tag or a Vendeg gets
+// ErrNotFound; while it is switched off, ErrKiegeszitoOff.
 func (a *App) Szallas(ctx context.Context, felhasznaloID, esemenyID string) (Szallas, error) {
 	q := a.store.Queries
 	e, err := requireKiegeszitoOn(ctx, q, esemenyID, felhasznaloID, domain.Szallas)

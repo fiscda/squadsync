@@ -146,3 +146,20 @@ func TestANameOnlyVendegOverHTTP(t *testing.T) {
 	expectStatus(t, call(t, api, http.MethodDelete, "/esemeny/"+esemenyID+"/vendeg/"+v.ID, "", as("anna")), http.StatusNoContent)
 	expectStatus(t, call(t, api, http.MethodDelete, "/esemeny/"+esemenyID+"/vendeg/"+v.ID, "", as("anna")), http.StatusNotFound)
 }
+
+func TestAVendegsEsemenyekOverHTTP(t *testing.T) {
+	api, esemenyID, _ := lifecycleSetup(t)
+	login(t, api, "vera", "555", "Vera")
+	m := decode[meghivoResp](t, call(t, api, http.MethodPost, "/esemeny/"+esemenyID+"/meghivo", "", as("anna")))
+
+	list := decode[[]esemenyResp](t, call(t, api, http.MethodGet, "/felhasznalo/vendeg-esemeny", "", as("vera")))
+	if len(list) != 0 {
+		t.Fatalf("before joining: %+v", list)
+	}
+	expectStatus(t, call(t, api, http.MethodPost, "/esemeny-meghivo/"+m.Token+"/join", "", as("vera")), http.StatusOK)
+	list = decode[[]esemenyResp](t, call(t, api, http.MethodGet, "/felhasznalo/vendeg-esemeny", "", as("vera")))
+	if len(list) != 1 || list[0].ID != esemenyID {
+		t.Fatalf("after joining: %+v", list)
+	}
+	expectStatus(t, call(t, api, http.MethodGet, "/felhasznalo/vendeg-esemeny", "", map[string]string{"X-Internal-Secret": secret}), http.StatusBadRequest)
+}

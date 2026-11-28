@@ -81,7 +81,8 @@ type IdopontInput struct {
 	EgeszNapos bool
 }
 
-// EsemenyDetail is an Esemeny as one of its Csoport's Tags sees it.
+// EsemenyDetail is an Esemeny as one of its Csoport's Tags, or one of its
+// Vendegek, sees it.
 type EsemenyDetail struct {
 	domain.Esemeny
 	CsoportName  string
@@ -527,8 +528,9 @@ func (a *App) setVisszajelzes(ctx context.Context, felhasznaloID, esemenyID, ido
 		}
 		released = after
 
-		// The Szervezo dropping out needs no DM to themselves.
-		if holder.FelhasznaloID != e.SzervezoID {
+		// The Szervezo dropping out, or answering for their own name-only
+		// Vendeg, needs no DM to themselves.
+		if felhasznaloID != e.SzervezoID {
 			d, err := a.dropOut(ctx, q, e, name, freed)
 			if err != nil {
 				return err

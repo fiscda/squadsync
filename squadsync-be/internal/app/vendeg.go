@@ -314,6 +314,14 @@ func (a *App) MemberEsemenyOfMeghivo(ctx context.Context, felhasznaloID, token s
 	return m.EsemenyID, nil
 }
 
+// VendegEsemenyek lists the Esemenyek the Felhasznalo is a Vendeg of (and
+// not a Tag of their Csoport, who finds them there), so a Vendeg finds
+// their way back: those in Egyeztetes or Veglegesitve first, then the rest,
+// newest first. It never returns nil.
+func (a *App) VendegEsemenyek(ctx context.Context, felhasznaloID string) ([]domain.EsemenySummary, error) {
+	return a.store.ListVendegEsemenyekOf(ctx, felhasznaloID)
+}
+
 // AddVendeg adds a name-only Vendeg to the Esemeny. Any Tag may, while it
 // is in Egyeztetes or Veglegesitve (ErrVendegClosed); that Tag then answers
 // for them. Anyone else gets ErrNotFound; an empty or too long name
@@ -372,21 +380,21 @@ func (a *App) RemoveVendeg(ctx context.Context, felhasznaloID, esemenyID, vendeg
 			return ErrNotPermitted
 		}
 		holder := v.Holder()
-		hasKiadas, err := q.HasKiadasOf(ctx, e.ID, holder)
-		if err != nil {
-			return err
-		}
-		if hasKiadas {
-			return ErrVendegHasKiadas
-		}
 		// A Felhasznalo Vendeg who has joined the Csoport since keeps
-		// everything: they take part as a Tag.
+		// everything, their Kiadasok too: they take part as a Tag.
 		if v.Kind == domain.VendegFelhasznalo {
 			if _, err := q.FindTag(ctx, e.CsoportID, v.FelhasznaloID); err == nil {
 				return q.DeleteVendeg(ctx, v.ID)
 			} else if !errors.Is(err, store.ErrNotFound) {
 				return err
 			}
+		}
+		hasKiadas, err := q.HasKiadasOf(ctx, e.ID, holder)
+		if err != nil {
+			return err
+		}
+		if hasKiadas {
+			return ErrVendegHasKiadas
 		}
 		_, jobs, err = a.releaseClaims(ctx, q, e, func(h domain.ClaimHolder) bool { return h == holder })
 		if err != nil {
@@ -452,6 +460,19 @@ func answeringFor(ctx context.Context, q store.Queries, esemenyID, felhasznaloID
 	return e, v.Holder(), v.Name, nil
 }
 
+// csoportNameFor is the Csoport's name as a DM to the Felhasznalo shows it:
+// "" for anyone who isn't a Tag of it (a Vendeg sees nothing of the
+// Csoport, on the web or in Discord).
+func (a *App) csoportNameFor(ctx context.Context, csoportID, felhasznaloID, name string) string {
+	if _, err := a.store.FindTag(ctx, csoportID, felhasznaloID); err != nil {
+		if !errors.Is(err, store.ErrNotFound) {
+			a.log.Error("check tag for a dm", "felhasznalo", felhasznaloID, "csoport", csoportID, "err", err)
+		}
+		return ""
+	}
+	return name
+}
+
 // requireVendegClaim checks a claim for a name-only Vendeg (see
 // requireClaimAllowedBy): the Vendeg belongs to the Esemeny (ErrNotFound
 // otherwise), and actorID is the Tag who added them, or the Szervezo when
@@ -473,8 +494,10 @@ func requireVendegClaim(ctx context.Context, q store.Queries, e domain.Esemeny, 
 // announceToVendegek DMs a change of the Esemeny's state to every Vendeg
 // who is a Felhasznalo (but the actor, and anyone who is also a Tag: they
 // get it as Tags). Vendegek aren't in the Csoport's Csatorna, so they get
-// it by DM whether or not the Csoport has one.
+// it by DM whether or not the Csoport has one, linked to the Esemeny's web
+// page (never to the Csatorna's post) and without the Csoport's name.
 func (a *App) announceToVendegek(ctx context.Context, e domain.Esemeny, actorID string, ann gateway.Announcement) {
+	ann.Link, ann.CsoportName = a.esemenyURL(e.ID), ""
 	vendegek, err := a.store.ListVendegek(ctx, e.ID)
 	if err != nil {
 		a.log.Error("announce esemeny allapot to vendegek", "esemeny", e.ID, "err", err)

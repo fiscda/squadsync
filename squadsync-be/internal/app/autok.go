@@ -206,8 +206,8 @@ func (d autokData) ulesOf(holder domain.ClaimHolder) (domain.Utas, bool) {
 	return domain.Utas{}, false
 }
 
-// Autok returns the Esemeny's Autok. A non-Tag gets ErrNotFound; while it
-// is switched off, ErrKiegeszitoOff.
+// Autok returns the Esemeny's Autok. Anyone but a Tag or a Vendeg gets
+// ErrNotFound; while it is switched off, ErrKiegeszitoOff.
 func (a *App) Autok(ctx context.Context, felhasznaloID, esemenyID string) (Autok, error) {
 	q := a.store.Queries
 	e, err := requireKiegeszitoOn(ctx, q, esemenyID, felhasznaloID, domain.Autok)
@@ -301,9 +301,9 @@ func autoUtasai(ctx context.Context, q store.Queries, esemenyID, autoID string) 
 	return out, nil
 }
 
-// AutoUtasai returns an Auto's Sofor and passengers. A non-Tag, or an Auto
-// of another Esemeny, gets ErrNotFound; while Autok is switched off,
-// ErrKiegeszitoOff.
+// AutoUtasai returns an Auto's Sofor and passengers. Anyone but a Tag or
+// a Vendeg, or an Auto of another Esemeny, gets ErrNotFound; while Autok is
+// switched off, ErrKiegeszitoOff.
 func (a *App) AutoUtasai(ctx context.Context, felhasznaloID, esemenyID, autoID string) (AutoUtasai, error) {
 	q := a.store.Queries
 	e, err := requireKiegeszitoOn(ctx, q, esemenyID, felhasznaloID, domain.Autok)

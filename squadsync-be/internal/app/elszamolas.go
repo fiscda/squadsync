@@ -38,9 +38,10 @@ import (
 // (runElszamolasEmlekezteto), unless it was calculated by then.
 //
 // Who must confirm are the Resztvevok as they are now. In Lezajlott nobody
-// can answer any more, so they change only when a Tag leaves the Csoport;
-// if that leaves everyone confirmed, nothing is calculated by itself, and
-// the Szervezo closes it.
+// can answer any more, so they change only when a Tag leaves the Csoport
+// (whose name-only Vendegek then go to the Szervezo, who confirms them) or
+// a Vendeg is removed; if that leaves everyone confirmed, nothing is
+// calculated by itself, and the Szervezo closes it.
 //
 // # The calculation
 //
@@ -54,8 +55,9 @@ import (
 // stores it in one, so SQLite's write lock serialises them: an edit either
 // commits before the calculation (which then counts it) or is refused.
 //
-// After the commit every Felhasznalo with a balance and every Resztvevo
-// gets one DM with their result: whom they pay, with a "megvolt" button
+// After the commit every Felhasznalo with a balance and every Resztvevo who
+// is a Felhasznalo (a Vendeg too; a name-only Vendeg's Tag has their
+// balance) gets one DM with their result: whom they pay, with a "megvolt" button
 // each, or who pays them. Those with nothing to pay or get get a short
 // "rendben vagy" DM, so everyone knows it is done.
 //
@@ -644,7 +646,9 @@ func (a *App) calculateElszamolas(ctx context.Context, q store.Queries, s elszam
 	csoportID := s.e.CsoportID
 	return func(ctx context.Context, a *App) {
 		for _, id := range cimzettek {
-			a.sendElszamolasDM(ctx, csoportID, id, *dms[id])
+			dm := *dms[id]
+			dm.CsoportName = a.csoportNameFor(ctx, csoportID, id, dm.CsoportName)
+			a.sendElszamolasDM(ctx, csoportID, id, dm)
 		}
 	}, nil
 }
@@ -763,7 +767,9 @@ func (a *App) runElszamolasEmlekezteto(ctx context.Context, q store.Queries, j s
 	msg := gateway.ElszamolasEmlekezteto{CsoportName: csoport.Name, Title: e.Title, Link: a.esemenyURL(e.ID)}
 	return func(ctx context.Context) {
 		for _, f := range cimzettek {
-			a.sendElszamolasEmlekeztetoDM(ctx, e.CsoportID, f, msg)
+			m := msg
+			m.CsoportName = a.csoportNameFor(ctx, e.CsoportID, f, msg.CsoportName)
+			a.sendElszamolasEmlekeztetoDM(ctx, e.CsoportID, f, m)
 		}
 	}, nil
 }

@@ -24,7 +24,10 @@ import (
 //     Veglegesitve or Lezajlott (there are no Resztvevok in Egyeztetes, and
 //     an Elmaradt Esemeny has no Elszamolas), and only while no Elszamolas
 //     has been calculated (kiadasokLocked): requireKiadasokOpen.
-//   - Any Resztvevo adds one, naming any Resztvevo as payer.
+//   - Any Resztvevo adds one (a Vendeg who is a Felhasznalo too), naming any
+//     Resztvevo who is a Felhasznalo as payer. A name-only Vendeg can be in
+//     a split, and their share is charged to the Tag who added them
+//     (egyenlegekOf), but they never pay.
 //   - Its payer, its creator or the Szervezo edits or deletes it, even if
 //     they aren't a Resztvevo (any more): a payer who dropped out still
 //     fixes their own Kiadas. A new payer or a newly added split member
@@ -229,9 +232,9 @@ func mayEditKiadas(e domain.Esemeny, k domain.Kiadas, felhasznaloID string) bool
 	return k.PayerID == felhasznaloID || k.CreatedBy == felhasznaloID || e.SzervezoID == felhasznaloID
 }
 
-// Koltsegek returns the Esemeny's Kiadasok and balances. A non-Tag gets
-// ErrNotFound; while it is switched off, ErrKiegeszitoOff. Any Tag can read
-// it, in every state.
+// Koltsegek returns the Esemeny's Kiadasok and balances. Anyone but a Tag
+// or a Vendeg gets ErrNotFound; while it is switched off,
+// ErrKiegeszitoOff. Any Tag or Vendeg can read it, in every state.
 func (a *App) Koltsegek(ctx context.Context, felhasznaloID, esemenyID string) (Koltsegek, error) {
 	var out Koltsegek
 	// One transaction, so the Kiadasok and their shares are read together.
@@ -642,8 +645,8 @@ func (a *App) UpdateKiadas(ctx context.Context, felhasznaloID, esemenyID, kiadas
 	return nil
 }
 
-// DeleteKiadas deletes a Kiadas with its split. A non-Tag, or a Kiadas of
-// another Esemeny, gets ErrNotFound; anyone but its payer, its creator and
+// DeleteKiadas deletes a Kiadas with its split. Anyone but a Tag or a
+// Vendeg, or a Kiadas of another Esemeny, gets ErrNotFound; anyone but its payer, its creator and
 // the Szervezo ErrNotPermitted; plus the errors of requireKiegeszitoOn and
 // requireKiadasokOpen.
 func (a *App) DeleteKiadas(ctx context.Context, felhasznaloID, esemenyID, kiadasID string) error {

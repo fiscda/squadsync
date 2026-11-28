@@ -101,6 +101,55 @@ func (q Queries) DeleteVendeg(ctx context.Context, id string) error {
 	return nil
 }
 
+// ListVendegEsemenyekOf returns the Esemenyek the Felhasznalo is a Vendeg
+// of without being a Tag of their Csoport: those in Egyeztetes or
+// Veglegesitve first, then the rest, each part newest first.
+func (q Queries) ListVendegEsemenyekOf(ctx context.Context, felhasznaloID string) ([]domain.EsemenySummary, error) {
+	rows, err := q.db.QueryContext(ctx,
+		`SELECT `+esemenyColumns+`,
+		        (SELECT COUNT(*) FROM idopont WHERE esemeny_id = esemeny.id),
+		        (SELECT MIN(start_at) FROM idopont WHERE esemeny_id = esemeny.id)
+		 FROM esemeny
+		 WHERE id IN (SELECT esemeny_id FROM vendeg WHERE felhasznalo_id = ?1)
+		   AND NOT EXISTS (SELECT 1 FROM tag WHERE tag.csoport_id = esemeny.csoport_id AND tag.felhasznalo_id = ?1)
+		 ORDER BY allapot NOT IN ('egyeztetes', 'veglegesitve'), created_at DESC, id`,
+		felhasznaloID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list vendeg esemenyek: %w", err)
+	}
+	defer rows.Close()
+	list := []domain.EsemenySummary{}
+	for rows.Next() {
+		var s domain.EsemenySummary
+		var firstStart sql.NullString
+		if s.Esemeny, err = scanEsemeny(rows, &s.IdopontCount, &firstStart); err != nil {
+			return nil, fmt.Errorf("list vendeg esemenyek: %w", err)
+		}
+		if s.FirstStart, err = parseNullTime(firstStart); err != nil {
+			return nil, err
+		}
+		list = append(list, s)
+	}
+	return list, rows.Err()
+}
+
+// HandVendegekToSzervezo makes the Szervezo of each Esemeny of the Csoport
+// the Tag of the name-only Vendegek the Felhasznalo added there, as they
+// leave the Csoport: the Szervezo answers and claims for them from now on,
+// pays their Kiadas shares and confirms them in the Elszamolas.
+func (q Queries) HandVendegekToSzervezo(ctx context.Context, csoportID, felhasznaloID string) error {
+	_, err := q.db.ExecContext(ctx,
+		`UPDATE vendeg SET added_by = (SELECT e.szervezo_id FROM esemeny e WHERE e.id = vendeg.esemeny_id)
+		 WHERE kind = 'nev' AND added_by = ?
+		   AND esemeny_id IN (SELECT id FROM esemeny WHERE csoport_id = ?)`,
+		felhasznaloID, csoportID)
+	if err != nil {
+		return fmt.Errorf("hand vendegek to szervezo: %w", err)
+	}
+	return nil
+}
+
 // DeleteVisszajelzesekOf removes the Felhasznalo's Visszajelzesek on every
 // Idopont of the Esemeny.
 func (q Queries) DeleteVisszajelzesekOf(ctx context.Context, esemenyID, felhasznaloID string) error {

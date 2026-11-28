@@ -255,16 +255,26 @@ func resztvevok(names []string) string {
 	return field(strings.Join(names, ", "), maxEmbedFieldValueLength)
 }
 
-// allas shows an Idopont's counts and Helyezes.
+// allas shows an Idopont's counts (the Vendegek' on top, as on the web:
+// "✅ 3 (+1 vendég) igen") and Helyezes.
 func allas(i gateway.IdopontLine) string {
-	if i.Igen+i.Talan+i.Nem == 0 {
+	if i.Igen+i.Talan+i.Nem+i.VendegIgen+i.VendegTalan+i.VendegNem == 0 {
 		return noVisszajelzesYet
 	}
-	s := fmt.Sprintf("✅ %d igen · 🤔 %d talán · ❌ %d nem", i.Igen, i.Talan, i.Nem)
+	s := fmt.Sprintf("✅ %s igen · 🤔 %s talán · ❌ %s nem",
+		withVendegek(i.Igen, i.VendegIgen), withVendegek(i.Talan, i.VendegTalan), withVendegek(i.Nem, i.VendegNem))
 	if i.Helyezes > 0 {
 		s += fmt.Sprintf(" · 🏆 %d. hely", i.Helyezes)
 	}
 	return s
+}
+
+// withVendegek is a Tags' count with the Vendegek' on top: "3 (+1 vendég)".
+func withVendegek(tagok, vendegek int) string {
+	if vendegek == 0 {
+		return fmt.Sprint(tagok)
+	}
+	return fmt.Sprintf("%d (+%d vendég)", tagok, vendegek)
 }
 
 func orDash(s string) string {

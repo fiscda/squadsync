@@ -186,7 +186,9 @@ func (a *App) runEmlekezteto(ctx context.Context, q store.Queries, j store.Job) 
 	}
 	return func(ctx context.Context) {
 		for _, f := range cimzettek {
-			a.sendEmlekeztetoDM(ctx, e.CsoportID, f, msg)
+			m := msg
+			m.CsoportName = a.csoportNameFor(ctx, e.CsoportID, f, msg.CsoportName)
+			a.sendEmlekeztetoDM(ctx, e.CsoportID, f, m)
 		}
 	}, nil
 }

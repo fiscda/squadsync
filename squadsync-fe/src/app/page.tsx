@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentFelhasznalo } from "@/lib/felhasznalo";
 import { loginErrorMessage } from "@/lib/login-error";
-import { buttonClass, secondaryButtonClass } from "@/lib/ui";
+import { buttonClass, linkClass, secondaryButtonClass } from "@/lib/ui";
+import { getVendegEsemenyek } from "@/lib/vendeg";
 import { retryFirstLogin, signInWithDiscord, signOut } from "./actions";
+import { allapotLabel } from "./esemenyek/format";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -98,6 +100,7 @@ async function Greeting() {
       <Link href="/csoportok" className={buttonClass}>
         Csoportjaim
       </Link>
+      <VendegEsemenyek />
       <Link href="/raeres" className={secondaryButtonClass}>
         Ráérésem
       </Link>
@@ -110,5 +113,33 @@ async function Greeting() {
         </button>
       </form>
     </div>
+  );
+}
+
+/**
+ * "Vendégként": the Események the Felhasználó was invited to as a Vendég,
+ * so they find their way back. Nothing when there are none.
+ */
+async function VendegEsemenyek() {
+  const esemenyek = await getVendegEsemenyek();
+  if (esemenyek.length === 0) {
+    return null;
+  }
+  return (
+    <section className="flex flex-col items-center gap-2">
+      <h2 className="text-lg font-semibold">Vendégként</h2>
+      <ul className="flex flex-col gap-1">
+        {esemenyek.map((e) => (
+          <li key={e.id}>
+            <Link href={`/esemenyek/${e.id}`} className={linkClass}>
+              {e.title}
+            </Link>{" "}
+            <span className="text-sm text-zinc-500">
+              ({allapotLabel[e.allapot]})
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

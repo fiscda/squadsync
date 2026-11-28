@@ -16,6 +16,7 @@ func (s *server) registerVendeg(mux *http.ServeMux) {
 	mux.HandleFunc("POST /esemeny/{id}/vendeg", withFelhasznalo(s.addVendeg))
 	mux.HandleFunc("DELETE /esemeny/{id}/vendeg/{vendegID}", withFelhasznalo(s.removeVendeg))
 	mux.HandleFunc("PUT /esemeny/{id}/idopont/{idopontID}/vendeg/{vendegID}/visszajelzes", withFelhasznalo(s.setVendegVisszajelzes))
+	mux.HandleFunc("GET /felhasznalo/vendeg-esemeny", withFelhasznalo(s.listVendegEsemenyek))
 
 	// Routes for the holder of an Esemeny-meghivo link: the preview needs
 	// no Felhasznalo, as it runs before the login.
@@ -134,6 +135,21 @@ func (s *server) setVendegVisszajelzes(w http.ResponseWriter, r *http.Request, f
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// listVendegEsemenyek lists the Esemenyek the caller is a Vendeg of, in the
+// same form as a Csoport's list.
+func (s *server) listVendegEsemenyek(w http.ResponseWriter, r *http.Request, felhasznaloID string) {
+	list, err := s.app.VendegEsemenyek(r.Context(), felhasznaloID)
+	if err != nil {
+		s.writeVendegError(w, r, err)
+		return
+	}
+	out := make([]esemenySummaryJSON, 0, len(list))
+	for _, e := range list {
+		out = append(out, esemenySummaryJSON{esemenyJSON: toEsemenyJSON(e.Esemeny), IdopontCount: e.IdopontCount, FirstStart: e.FirstStart})
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *server) previewEsemenyMeghivo(w http.ResponseWriter, r *http.Request) {

@@ -3,6 +3,7 @@ import { cache } from "react";
 import {
   BackendError,
   callBackend,
+  type EsemenySummary,
   nullOnNotFound,
   type Valasz,
   type Vendeg,
@@ -114,6 +115,19 @@ export const getEsemenyMeghivok = cache(
     );
   },
 );
+
+/**
+ * The Események the logged-in Felhasználó is a Vendég of (not those of their
+ * own Csoports): the active ones first, then the rest, newest first.
+ */
+export const getVendegEsemenyek = cache(async (): Promise<EsemenySummary[]> => {
+  const felhasznalo = await requireFelhasznalo();
+  return callBackend<EsemenySummary[]>(
+    felhasznalo.id,
+    "GET",
+    "/felhasznalo/vendeg-esemeny",
+  );
+});
 
 export type JoinEsemenyResult =
   | { status: "ok"; esemenyId: string; joined: boolean }
