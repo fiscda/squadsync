@@ -34,9 +34,8 @@ const LocalTimeLayout = "2006-01-02T15:04"
 // LocalDateLayout is how a whole-day Idopont's days arrive: a Budapest date.
 const LocalDateLayout = "2006-01-02"
 
-// Budapest is the one time zone of the app. Times are stored in UTC and
-// shown in Budapest time; there are no per-user time zones.
-var Budapest = mustLoadLocation("Europe/Budapest")
+// Budapest is the one time zone of the app (domain.Budapest).
+var Budapest = domain.Budapest
 
 // ErrIdopontNotAnswerable means the Idopont can't be answered in the
 // Esemeny's current state (see answerable).
@@ -514,14 +513,19 @@ func (a *App) setVisszajelzes(ctx context.Context, felhasznaloID, esemenyID, ido
 		}); err != nil {
 			return err
 		}
+		// Joining or dropping out changes their calendar event (#24); a
+		// name-only Vendeg has no calendar.
+		if makesResztvevo(e, i, before) != makesResztvevo(e, i, valasz) && holder.FelhasznaloID != "" {
+			if err := a.requestNaptarSync(ctx, q, e.ID, holder.FelhasznaloID); err != nil {
+				return err
+			}
+		}
 		droppedOut := makesResztvevo(e, i, before) && !makesResztvevo(e, i, valasz)
 		if !droppedOut {
 			return nil
 		}
 		// The drop-out's claims in every Kiegeszito are released here, in
-		// this transaction, the Szervezo's own included. #24 removes their
-		// calendar event here too. (Joining, for #24, is
-		// makesResztvevo(e, i, valasz) && !makesResztvevo(e, i, before).)
+		// this transaction, the Szervezo's own included.
 		freed, after, err := a.releaseClaims(ctx, q, e, func(h domain.ClaimHolder) bool { return h == holder })
 		if err != nil {
 			return err
@@ -586,12 +590,4 @@ func requireEsemenyTag(ctx context.Context, q store.Queries, esemenyID, felhaszn
 		return domain.Esemeny{}, err
 	}
 	return e, nil
-}
-
-func mustLoadLocation(name string) *time.Location {
-	loc, err := time.LoadLocation(name)
-	if err != nil {
-		panic(fmt.Sprintf("load time zone %s: %v", name, err))
-	}
-	return loc
 }

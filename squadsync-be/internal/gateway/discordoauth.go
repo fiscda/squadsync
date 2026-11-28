@@ -21,7 +21,7 @@ type DiscordOAuthClient struct {
 	ClientSecret string
 	// BaseURL defaults to DiscordAPIBase.
 	BaseURL string
-	// HTTPClient defaults to a client with a 10-second timeout.
+	// HTTPClient defaults to the gateways' shared client (defaultHTTPClient).
 	HTTPClient *http.Client
 }
 
@@ -35,10 +35,7 @@ func (c *DiscordOAuthClient) ExchangeCode(ctx context.Context, code, redirectURI
 	if base == "" {
 		base = DiscordAPIBase
 	}
-	client := c.HTTPClient
-	if client == nil {
-		client = &http.Client{Timeout: 10 * time.Second}
-	}
+	client := orDefaultClient(c.HTTPClient)
 
 	form := url.Values{
 		"grant_type":   {"authorization_code"},
@@ -83,6 +80,17 @@ func (c *DiscordOAuthClient) ExchangeCode(ctx context.Context, code, redirectURI
 		name = *user.GlobalName
 	}
 	return DiscordIdentity{ID: user.ID, Name: name}, nil
+}
+
+// defaultHTTPClient is the one HTTP client the gateways share, so they
+// reuse connections. Each request also bounds itself with its context.
+var defaultHTTPClient = &http.Client{Timeout: 15 * time.Second}
+
+func orDefaultClient(c *http.Client) *http.Client {
+	if c != nil {
+		return c
+	}
+	return defaultHTTPClient
 }
 
 // doJSON sends req and decodes a 2xx JSON answer into v. A 400 or 401 means
