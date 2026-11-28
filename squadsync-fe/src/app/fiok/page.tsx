@@ -135,7 +135,20 @@ const googleMessages: Record<string, { text: string; ok: boolean }> = {
     text: "A Google Naptár most nem érhető el, mert nincs beállítva. Szólj az oldal gazdájának.",
     ok: false,
   },
+  lejart: { text: "A belépés lejárt, próbáld újra.", ok: false },
+  engedely: {
+    text: "Engedélyezd a naptár-hozzáférést a Google ablakában.",
+    ok: false,
+  },
   hiba: { text: "Nem sikerült az összekapcsolás. Próbáld újra.", ok: false },
+  levalasztva: {
+    text: "Leválasztottad a Google Naptárat, és töröltük a „Squad Sync” naptárat.",
+    ok: true,
+  },
+  "levalasztas-hiba": {
+    text: "Nem sikerült a leválasztás. Próbáld újra.",
+    ok: false,
+  },
 };
 
 // Reads the session, so it streams in behind the Suspense boundary.
@@ -200,10 +213,10 @@ async function GoogleNaptarSection({ google }: { google?: string }) {
             </form>
           </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Leválasztás után nem frissítjük tovább a naptárat. A „Squad Sync”
-            naptár a meglévő eseményekkel a Google fiókodban marad; ott
-            törölheted. Ha leválasztás nélkül törlöd, a következő változáskor
-            újra létrehozzuk.
+            Leválasztáskor töröljük a „Squad Sync” naptárat a Google fiókodból,
+            és nem szinkronizálunk tovább. Ha újra összekapcsolod, új naptárat
+            hozunk létre. Ha leválasztás nélkül törlöd a naptárat, a következő
+            változáskor újra létrehozzuk.
           </p>
         </div>
       )}

@@ -31,6 +31,12 @@ func TestConnectAndDisconnectGoogleNaptarOverHTTP(t *testing.T) {
 	// Connecting needs the caller, and a code Google accepts.
 	expectStatus(t, call(t, api, http.MethodPost, "/felhasznalo/google-naptar", `{"code":"good"}`, map[string]string{httpapi.HeaderSecret: secret}), http.StatusBadRequest)
 	expectStatus(t, call(t, api, http.MethodPost, "/felhasznalo/google-naptar", `{"code":"bad"}`, as("anna")), http.StatusBadRequest)
+	h.Calendar.AuthorizeWithoutCalendar("no-scope", "refresh-anna")
+	rec := call(t, api, http.MethodPost, "/felhasznalo/google-naptar", `{"code":"no-scope"}`, as("anna"))
+	expectStatus(t, rec, http.StatusBadRequest)
+	if body := decode[map[string]string](t, rec); body["code"] != "google_scope_missing" {
+		t.Fatalf("body = %v, want code google_scope_missing", body)
+	}
 	expectStatus(t, call(t, api, http.MethodPost, "/felhasznalo/google-naptar", `{"code":"good"}`, as("anna")), http.StatusNoContent)
 	// Go used its own redirect URI.
 	ex := h.Calendar.CalendarExchanges()

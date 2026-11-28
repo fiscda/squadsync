@@ -46,13 +46,31 @@ import (
 //
 // Google refusing the token (invalid_grant) marks the connection broken:
 // /fiok asks to connect again, and jobs do nothing until then. Other
-// failures are retried with the job backoff.
+// failures are retried with the job backoff. A calendar that is gone
+// (deleted in Google, or out of the token's reach) is forgotten and created
+// again, and every event is written into the new one.
+//
+// Connecting again (after a broken connection) keeps the calendar but
+// forgets what was written, so every event is written again: whatever
+// changed meanwhile, in Google or here, is put right, and a calendar that
+// was deleted meanwhile is created again. Disconnecting deletes the calendar
+// (best effort), so connecting after that starts with a fresh one.
+//
+// # Concurrency
+//
+// The server runs RunDueJobs from one ticker (cmd/squadsync), so jobs run
+// one at a time and two jobs of a Felhasznalo never both create a calendar.
+// Should they ever (concurrent runners), the loser deletes its calendar
+// again (gcal_calendar_delete) and syncs into the winner's.
 
 // Errors of the Google Naptar area.
 var (
 	// ErrGoogleCodeRejected means Google refused the authorization code of
 	// the connecting flow.
 	ErrGoogleCodeRejected = fmt.Errorf("%w: google rejected the authorization code", ErrInvalidInput)
+	// ErrGoogleScopeMissing means the person unticked calendar access on
+	// Google's consent page, so nothing can be synced.
+	ErrGoogleScopeMissing = fmt.Errorf("%w: google calendar access was not granted", ErrInvalidInput)
 )
 
 const (
@@ -63,9 +81,12 @@ const (
 
 	// jobGcalSync syncs one (Felhasznalo, Esemeny) pair (durable mode).
 	jobGcalSync jobKind = "gcal_sync"
+	// jobGcalCalendarDelete deletes a calendar created twice (durable mode;
+	// see Concurrency above).
+	jobGcalCalendarDelete jobKind = "gcal_calendar_delete"
 
 	googleNaptarName     = "Squad Sync"
-	googleNaptarTimeZone = "Europe/Budapest"
+	googleNaptarTimeZone = domain.BudapestName
 	// googleCallTimeout bounds one call to Google.
 	googleCallTimeout = 30 * time.Second
 	// openEndedLength is how long the event of an Idopont with only a start
@@ -143,13 +164,14 @@ func (a *App) GoogleNaptar(ctx context.Context, felhasznaloID string) (GoogleNap
 // it. Every Esemeny they are a Resztvevo of is then synced (the first sync
 // creates the "Squad Sync" calendar).
 //
-// Connecting again (say, after the connection broke) replaces the token and
-// keeps the calendar; if the new token can't reach it, the sync creates a
-// new one.
+// Connecting again (after the connection broke) replaces the token, keeps
+// the calendar and writes every event again; if the calendar is gone, or
+// the new token can't reach it, the sync creates a new one.
 //
 // It fails with ErrNotFound for an unknown Felhasznalo,
-// gateway.ErrNotConfigured without Google credentials, and
-// ErrGoogleCodeRejected when Google refuses the code.
+// gateway.ErrNotConfigured without Google credentials,
+// ErrGoogleCodeRejected when Google refuses the code, and
+// ErrGoogleScopeMissing when calendar access wasn't granted.
 func (a *App) ConnectGoogleNaptar(ctx context.Context, felhasznaloID, code string) error {
 	code = strings.TrimSpace(code)
 	if code == "" {
@@ -168,10 +190,12 @@ func (a *App) ConnectGoogleNaptar(ctx context.Context, felhasznaloID, code strin
 	cctx, cancel := context.WithTimeout(ctx, googleCallTimeout)
 	token, err := a.calendar.ExchangeCalendarCode(cctx, code, redirectURI)
 	cancel()
-	if errors.Is(err, gateway.ErrGoogleCodeRejected) {
+	switch {
+	case errors.Is(err, gateway.ErrGoogleCodeRejected):
 		return fmt.Errorf("%w (%v)", ErrGoogleCodeRejected, err)
-	}
-	if err != nil {
+	case errors.Is(err, gateway.ErrGoogleScopeMissing):
+		return fmt.Errorf("%w (%v)", ErrGoogleScopeMissing, err)
+	case err != nil:
 		return fmt.Errorf("exchange google code: %w", err)
 	}
 
@@ -196,17 +220,22 @@ func (a *App) ConnectGoogleNaptar(ctx context.Context, felhasznaloID, code strin
 		}); err != nil {
 			return err
 		}
+		// Write every event again: the calendar (or its events) may have
+		// changed in Google while the connection was broken.
+		if err := q.ClearGoogleNaptarTartalom(ctx, felhasznaloID); err != nil {
+			return err
+		}
 		return a.backfillNaptar(ctx, q, felhasznaloID)
 	})
 }
 
 // DisconnectGoogleNaptar stops syncing the Felhasznalo's Google Calendar:
-// the token and the calendar's id are forgotten, and the token is revoked
-// at Google (best effort). The "Squad Sync" calendar stays in their Google
-// account, with its events; they can delete it. Disconnecting when not
-// connected changes nothing.
+// the token and the calendar's id are forgotten, then the "Squad Sync"
+// calendar is deleted and the token revoked at Google (both best effort).
+// Connecting again starts with a fresh calendar, so there are never two.
+// Disconnecting when not connected changes nothing.
 func (a *App) DisconnectGoogleNaptar(ctx context.Context, felhasznaloID string) error {
-	var token string
+	var token, calendarID string
 	err := a.store.InTx(ctx, func(q store.Queries) error {
 		n, err := q.FindGoogleNaptar(ctx, felhasznaloID)
 		if errors.Is(err, store.ErrNotFound) {
@@ -215,7 +244,7 @@ func (a *App) DisconnectGoogleNaptar(ctx context.Context, felhasznaloID string) 
 		if err != nil {
 			return err
 		}
-		token = n.RefreshToken
+		token, calendarID = n.RefreshToken, n.CalendarID
 		return q.DeleteGoogleNaptar(ctx, felhasznaloID)
 	})
 	if err != nil || token == "" {
@@ -223,6 +252,12 @@ func (a *App) DisconnectGoogleNaptar(ctx context.Context, felhasznaloID string) 
 	}
 	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), googleCallTimeout)
 	defer cancel()
+	// The token is still needed to delete the calendar: revoke it last.
+	if calendarID != "" {
+		if err := a.calendar.DeleteCalendar(cctx, token, calendarID); err != nil {
+			a.log.Warn("delete google calendar", "felhasznalo", felhasznaloID, "calendar", calendarID, "err", err)
+		}
+	}
 	if err := a.calendar.RevokeCalendarToken(cctx, token); err != nil {
 		a.log.Warn("revoke google token", "felhasznalo", felhasznaloID, "err", err)
 	}
@@ -427,15 +462,73 @@ func (s gcalSync) createCalendar(ctx context.Context) (func(context.Context, sto
 			return err
 		}
 		if !stored {
-			// Disconnected meanwhile, or another runner created one first.
-			s.a.log.Warn("google calendar created but not used", "felhasznalo", s.conn.FelhasznaloID, "calendar", id)
-			return s.followUp(ctx, q)
+			return s.calendarNotStored(ctx, q, id)
 		}
 		// A new kerelem, so the follow-up below writes the event.
 		if err := q.RequestGoogleNaptarSync(ctx, s.conn.FelhasznaloID, s.esemenyID, randomID()); err != nil {
 			return err
 		}
 		return s.followUp(ctx, q)
+	}, nil
+}
+
+// calendarNotStored handles a calendar created but not stored: the
+// connection changed meanwhile (disconnected or connected again), or
+// another runner stored its own first. In that last case the duplicate is
+// deleted (best effort) and the pair synced again, into the winner's.
+func (s gcalSync) calendarNotStored(ctx context.Context, q store.Queries, calendarID string) error {
+	n, err := q.FindGoogleNaptar(ctx, s.conn.FelhasznaloID)
+	if errors.Is(err, store.ErrNotFound) {
+		s.a.log.Warn("google calendar created after disconnecting", "felhasznalo", s.conn.FelhasznaloID, "calendar", calendarID)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if n.KapcsolatID == s.conn.KapcsolatID {
+		s.a.log.Warn("google calendar created twice; deleting the duplicate", "felhasznalo", s.conn.FelhasznaloID, "calendar", calendarID)
+		if err := s.a.scheduleJob(ctx, q, jobGcalCalendarDelete, s.esemenyID, s.a.clock.Now(),
+			gcalCalendarDeletePayload{Felhasznalo: s.conn.FelhasznaloID, Calendar: calendarID}); err != nil {
+			return err
+		}
+	}
+	if err := q.RequestGoogleNaptarSync(ctx, s.conn.FelhasznaloID, s.esemenyID, randomID()); err != nil {
+		return err
+	}
+	return s.followUp(ctx, q)
+}
+
+// gcalCalendarDeletePayload identifies a gcal_calendar_delete job.
+type gcalCalendarDeletePayload struct {
+	Felhasznalo string `json:"felhasznalo"`
+	Calendar    string `json:"calendar"`
+}
+
+// runGcalCalendarDelete deletes a duplicate calendar with the connection's
+// token, unless it has become the one in use (or the connection is gone).
+func (a *App) runGcalCalendarDelete(ctx context.Context, q store.Queries, j store.Job) (durableCall, error) {
+	var p gcalCalendarDeletePayload
+	if err := jobPayload(j, &p); err != nil {
+		return nil, err
+	}
+	conn, err := q.FindGoogleNaptar(ctx, p.Felhasznalo)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if conn.MegszakadtAt != nil || conn.CalendarID == p.Calendar {
+		return nil, nil
+	}
+	return func(ctx context.Context) (func(context.Context, store.Queries) error, error) {
+		cctx, cancel := context.WithTimeout(ctx, googleCallTimeout)
+		defer cancel()
+		err := a.calendar.DeleteCalendar(cctx, conn.RefreshToken, p.Calendar)
+		if errors.Is(err, gateway.ErrGoogleTokenRevoked) {
+			return nil, nil // best effort
+		}
+		return nil, err
 	}, nil
 }
 

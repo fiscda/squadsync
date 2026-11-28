@@ -139,6 +139,16 @@ func (q Queries) ForgetGoogleNaptarCalendar(ctx context.Context, felhasznaloID, 
 	return true, nil
 }
 
+// ClearGoogleNaptarTartalom forgets the content of every event of the
+// Felhasznalo, so the next sync of each writes it again.
+func (q Queries) ClearGoogleNaptarTartalom(ctx context.Context, felhasznaloID string) error {
+	if _, err := q.db.ExecContext(ctx,
+		`UPDATE google_naptar_esemeny SET tartalom = '' WHERE felhasznalo_id = ?`, felhasznaloID); err != nil {
+		return fmt.Errorf("clear google naptar tartalom: %w", err)
+	}
+	return nil
+}
+
 // FindGoogleNaptarEsemeny returns what the sync knows of the pair, or
 // ErrNotFound.
 func (q Queries) FindGoogleNaptarEsemeny(ctx context.Context, felhasznaloID, esemenyID string) (GoogleNaptarEsemeny, error) {

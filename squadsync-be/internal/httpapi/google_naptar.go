@@ -33,8 +33,9 @@ func (s *server) getGoogleNaptar(w http.ResponseWriter, r *http.Request, felhasz
 }
 
 // connectGoogleNaptar finishes the connecting flow: Next.js forwards the
-// code from Google's redirect. 400 means Google refused the code; 503
-// means Google Calendar isn't configured.
+// code from Google's redirect. 400 means Google refused the code (code
+// google_code_rejected) or calendar access wasn't granted (code
+// google_scope_missing); 503 means Google Calendar isn't configured.
 func (s *server) connectGoogleNaptar(w http.ResponseWriter, r *http.Request, felhasznaloID string) {
 	var body struct {
 		Code string `json:"code"`
@@ -61,8 +62,10 @@ func (s *server) writeGoogleNaptarError(w http.ResponseWriter, r *http.Request, 
 	switch {
 	case errors.Is(err, gateway.ErrNotConfigured):
 		writeError(w, http.StatusServiceUnavailable, "google calendar is not configured")
+	case errors.Is(err, app.ErrGoogleScopeMissing):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "code": "google_scope_missing"})
 	case errors.Is(err, app.ErrGoogleCodeRejected):
-		writeError(w, http.StatusBadRequest, err.Error())
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "code": "google_code_rejected"})
 	default:
 		s.writeAppError(w, r, err)
 	}

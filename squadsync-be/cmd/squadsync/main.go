@@ -213,7 +213,11 @@ func run(log *slog.Logger, args []string) error {
 	return nil
 }
 
-// runJobs runs the due timed jobs at once (catching up on any missed while
+// runJobs is the one runner of timed jobs: one ticker, so jobs run one at
+// a time (the Google Calendar sync relies on it to create one calendar per
+// Felhasznalo; see app/google_naptar.go).
+//
+// It runs the due timed jobs at once (catching up on any missed while
 // the server was down) and then every jobInterval, until ctx ends. Once ctx
 // ends, a run stops between jobs: the job in progress finishes, the rest
 // wait for the next start.

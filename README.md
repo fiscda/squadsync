@@ -140,7 +140,8 @@ make lint   # cd squadsync-fe && bun run lint && bunx tsc --noEmit
    - "Google Naptár összekapcsolása" posts to `/fiok/google/kapcsolas`, which stores a `state` cookie bound to the Felhasználó and sends the browser to Google (scope `calendar.app.created` only, `access_type=offline`, `prompt=consent`).
    - Google redirects to `/fiok/google/callback`. The route checks the state and forwards the code to `POST /felhasznalo/google-naptar`. Go exchanges it with the redirect URI it builds from its own `BETTER_AUTH_URL`, stores the refresh token in its `google_naptar` table, and schedules a sync of every Esemény the Felhasználó is a Résztvevő of. Without the Google credentials Go answers 503.
    - Syncing is a durable `gcal_sync` job per (Felhasználó, Esemény) (`squadsync-be/internal/app/google_naptar.go`). The first one creates the "Squad Sync" calendar. An event exists while the Esemény is Véglegesítve or Lezajlott and the Felhasználó is a Résztvevő. If Google refuses the token, `/fiok` says to connect again.
-   - Disconnecting (`DELETE /felhasznalo/google-naptar`) forgets the token and revokes it. The calendar stays in the Google account.
+   - Disconnecting (`DELETE /felhasznalo/google-naptar`) forgets the token, deletes the "Squad Sync" calendar and then revokes the token (both best effort), so connecting again starts with a fresh calendar. Connecting again after a broken connection keeps the calendar and rewrites every event (recreating the calendar if it was deleted).
+   - Google must grant `calendar.app.created`; if the person unticks it on the consent page, Go refuses with code `google_scope_missing`.
 
 ## Go backend layout
 

@@ -223,6 +223,8 @@ export type GoogleConnectOutcome =
   | "connected"
   /** Google refused the code (expired, reused, wrong redirect URI). */
   | "code-rejected"
+  /** Calendar access was unticked on Google's consent page. */
+  | "scope-missing"
   /** Go isn't configured for Google Calendar. */
   | "unavailable";
 
@@ -245,7 +247,9 @@ export async function connectGoogleNaptar(
     return "connected";
   } catch (err) {
     if (err instanceof BackendError && err.status === 400) {
-      return "code-rejected";
+      return err.code === "google_scope_missing"
+        ? "scope-missing"
+        : "code-rejected";
     }
     if (err instanceof BackendError && err.status === 503) {
       return "unavailable";
@@ -254,7 +258,11 @@ export async function connectGoogleNaptar(
   }
 }
 
-/** Disconnects Google Calendar. Disconnecting when not connected is fine. */
+/**
+ * Disconnects Google Calendar: Go deletes the "Squad Sync" calendar and
+ * revokes the token (both best effort). Disconnecting when not connected
+ * is fine.
+ */
 export async function disconnectGoogleNaptar(
   felhasznaloId: string,
 ): Promise<void> {

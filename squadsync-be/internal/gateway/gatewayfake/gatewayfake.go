@@ -301,7 +301,8 @@ func (d *Discord) Edits() []Edit {
 // CalendarCall is one recorded GoogleCalendar call (except the code
 // exchange, see CalendarExchanges).
 type CalendarCall struct {
-	// Op is "create_calendar", "upsert_event", "delete_event" or "revoke".
+	// Op is "create_calendar", "delete_calendar", "upsert_event",
+	// "delete_event" or "revoke".
 	Op           string
 	RefreshToken string
 	CalendarID   string
@@ -317,7 +318,8 @@ type FakeCalendar struct {
 	RefreshToken string
 	Name         string
 	TimeZone     string
-	// Deleted is set by DeleteCalendar, as if the owner deleted it.
+	// Deleted is set once the app or its owner (DeleteCalendarAsOwner)
+	// deleted it.
 	Deleted bool
 }
 
@@ -329,6 +331,7 @@ type FakeCalendar struct {
 type GoogleCalendar struct {
 	mu        sync.Mutex
 	codes     map[string]string
+	noScope   map[string]bool
 	exchanges []CodeExchange
 	calls     []CalendarCall
 	calendars []FakeCalendar
@@ -352,6 +355,20 @@ func (g *GoogleCalendar) Authorize(code, refreshToken string) string {
 	return code
 }
 
+// AuthorizeWithoutCalendar is Authorize for a person who unticked calendar
+// access on Google's consent page: exchanging the code fails with
+// gateway.ErrGoogleScopeMissing.
+func (g *GoogleCalendar) AuthorizeWithoutCalendar(code, refreshToken string) string {
+	g.Authorize(code, refreshToken)
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.noScope == nil {
+		g.noScope = map[string]bool{}
+	}
+	g.noScope[code] = true
+	return code
+}
+
 // RevokeAccess makes Google refuse the refresh token from now on, as if
 // its owner revoked the app's access in their Google account.
 func (g *GoogleCalendar) RevokeAccess(refreshToken string) {
@@ -371,8 +388,8 @@ func (g *GoogleCalendar) FailNext(err error) {
 	g.failNext = err
 }
 
-// DuringNext runs fn during the next call to create a calendar, upsert or
-// delete an event, before it takes effect: as if something happened while
+// DuringNext runs fn during the next call to create or delete a calendar,
+// or upsert or delete an event, before it takes effect: as if something happened while
 // Google was being called.
 func (g *GoogleCalendar) DuringNext(fn func()) {
 	g.mu.Lock()
@@ -390,10 +407,15 @@ func (g *GoogleCalendar) runDuring() {
 	}
 }
 
-// DeleteCalendar deletes a calendar as its owner would in Google.
-func (g *GoogleCalendar) DeleteCalendar(calendarID string) {
+// DeleteCalendarAsOwner deletes a calendar as its owner would in Google.
+func (g *GoogleCalendar) DeleteCalendarAsOwner(calendarID string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	g.deleteCalendar(calendarID)
+}
+
+// deleteCalendar marks the calendar deleted (the caller holds the lock).
+func (g *GoogleCalendar) deleteCalendar(calendarID string) {
 	for n := range g.calendars {
 		if g.calendars[n].ID == calendarID {
 			g.calendars[n].Deleted = true
@@ -410,6 +432,9 @@ func (g *GoogleCalendar) ExchangeCalendarCode(_ context.Context, code, redirectU
 	token, ok := g.codes[code]
 	if !ok {
 		return "", gateway.ErrGoogleCodeRejected
+	}
+	if g.noScope[code] {
+		return "", gateway.ErrGoogleScopeMissing
 	}
 	return token, nil
 }
@@ -449,6 +474,18 @@ func (g *GoogleCalendar) CreateCalendar(_ context.Context, refreshToken, name, t
 	g.calendars = append(g.calendars, FakeCalendar{ID: id, RefreshToken: refreshToken, Name: name, TimeZone: timeZone})
 	g.calls[len(g.calls)-1].CalendarID = id
 	return id, nil
+}
+
+// DeleteCalendar records the call and deletes the calendar with its events.
+func (g *GoogleCalendar) DeleteCalendar(_ context.Context, refreshToken, calendarID string) error {
+	g.runDuring()
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if err := g.start(CalendarCall{Op: "delete_calendar", RefreshToken: refreshToken, CalendarID: calendarID}); err != nil {
+		return err
+	}
+	g.deleteCalendar(calendarID)
+	return nil
 }
 
 // UpsertEvent records the call and stores the event.

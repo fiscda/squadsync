@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { unstable_rethrow } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import {
   BackendError,
   disconnectGoogleNaptar,
@@ -33,11 +33,19 @@ export async function unlinkDiscordAccountAction(discordId: string) {
 }
 
 /**
- * Disconnects Google Calendar: Go stops syncing, forgets the token and
- * revokes it. The "Squad Sync" calendar stays in their Google account.
+ * Disconnects Google Calendar: Go stops syncing, deletes the "Squad Sync"
+ * calendar and revokes the token. /fiok then says how it went.
  */
 export async function disconnectGoogleNaptarAction() {
   const felhasznalo = await requireFelhasznalo();
-  await disconnectGoogleNaptar(felhasznalo.id);
+  let result: "levalasztva" | "levalasztas-hiba" = "levalasztva";
+  try {
+    await disconnectGoogleNaptar(felhasznalo.id);
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("disconnecting Google Calendar failed", err);
+    result = "levalasztas-hiba";
+  }
   revalidatePath("/fiok");
+  redirect(`/fiok?google=${result}`);
 }

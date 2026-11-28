@@ -97,7 +97,8 @@ func (a *App) jobHandlers() map[jobKind]jobHandler {
 // Calendar sync (google_naptar.go).
 func (a *App) durableJobHandlers() map[jobKind]durableJobHandler {
 	handlers := map[jobKind]durableJobHandler{
-		jobGcalSync: a.runGcalSync,
+		jobGcalSync:           a.runGcalSync,
+		jobGcalCalendarDelete: a.runGcalCalendarDelete,
 	}
 	for k, h := range a.testDurableJobs {
 		handlers[k] = h

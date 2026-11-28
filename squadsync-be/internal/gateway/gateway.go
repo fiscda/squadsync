@@ -326,6 +326,9 @@ var (
 	// (invalid_grant): the Felhasznalo revoked access, or it expired. Only
 	// connecting again helps.
 	ErrGoogleTokenRevoked = errors.New("gateway: google refused the refresh token")
+	// ErrGoogleScopeMissing means the person didn't grant calendar access
+	// (calendar.app.created) on Google's consent page.
+	ErrGoogleScopeMissing = errors.New("gateway: google calendar access was not granted")
 	// ErrGoogleCalendarGone means the calendar no longer exists (or the
 	// token's account can't see it).
 	ErrGoogleCalendarGone = errors.New("gateway: the google calendar no longer exists")
@@ -337,7 +340,8 @@ type GoogleCalendar interface {
 	// ExchangeCalendarCode exchanges an OAuth authorization code for a
 	// refresh token. redirectURI must be the one the authorization was
 	// started with. It fails with ErrGoogleCodeRejected when Google refuses
-	// the code.
+	// the code, and with ErrGoogleScopeMissing when calendar access wasn't
+	// granted.
 	ExchangeCalendarCode(ctx context.Context, code, redirectURI string) (refreshToken string, err error)
 	// CreateCalendar creates a secondary calendar and returns its id.
 	CreateCalendar(ctx context.Context, refreshToken, name, timeZone string) (calendarID string, err error)
@@ -345,6 +349,8 @@ type GoogleCalendar interface {
 	// deleted). It fails with ErrGoogleCalendarGone when the calendar is
 	// gone.
 	UpsertEvent(ctx context.Context, refreshToken, calendarID string, event CalendarEvent) error
+	// DeleteCalendar deletes the calendar; one already gone is no error.
+	DeleteCalendar(ctx context.Context, refreshToken, calendarID string) error
 	// DeleteEvent deletes the event; one that is already gone is no error.
 	DeleteEvent(ctx context.Context, refreshToken, calendarID, eventID string) error
 	// RevokeCalendarToken revokes the refresh token at Google.
@@ -460,6 +466,11 @@ func (Disabled) CreateCalendar(context.Context, string, string, string) (string,
 
 // UpsertEvent implements GoogleCalendar.
 func (Disabled) UpsertEvent(context.Context, string, string, CalendarEvent) error {
+	return ErrNotConfigured
+}
+
+// DeleteCalendar implements GoogleCalendar.
+func (Disabled) DeleteCalendar(context.Context, string, string) error {
 	return ErrNotConfigured
 }
 

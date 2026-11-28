@@ -6,7 +6,13 @@ import { getCurrentFelhasznalo } from "@/lib/felhasznalo";
 import { GOOGLE_STATE_COOKIE, GOOGLE_STATE_PATH } from "@/lib/google-naptar";
 
 /** The outcomes /fiok explains, passed as `?google=`. */
-type GoogleResult = "ok" | "megszakitva" | "nem-elerheto" | "hiba";
+type GoogleResult =
+  | "ok"
+  | "megszakitva"
+  | "nem-elerheto"
+  | "lejart"
+  | "engedely"
+  | "hiba";
 
 // Google sends the browser back here at the end of connecting Google
 // Calendar (see lib/google-naptar.ts). The state must match the httpOnly
@@ -58,6 +64,8 @@ async function finishConnecting(
     case "unavailable":
       return "nem-elerheto";
     case "code-rejected":
-      return "hiba";
+      return "lejart";
+    case "scope-missing":
+      return "engedely";
   }
 }

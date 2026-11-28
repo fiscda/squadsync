@@ -398,8 +398,13 @@ func TestDisconnectingStopsSyncing(t *testing.T) {
 	if got := googleState(t, h, "anna"); got != app.GoogleNaptarDisconnected {
 		t.Fatalf("state = %s, want disconnected", got)
 	}
-	if n := len(callsWith(h, "anna", "revoke")); n != 1 {
-		t.Fatalf("revokes = %d, want 1", n)
+	// The calendar is deleted first, with the token, then the token revoked.
+	ops := []string{}
+	for _, c := range callsWith(h, "anna", "delete_calendar", "revoke") {
+		ops = append(ops, c.Op)
+	}
+	if strings.Join(ops, " ") != "delete_calendar revoke" {
+		t.Fatalf("calls = %v, want delete_calendar then revoke", ops)
 	}
 	writes := len(callsWith(h, "anna", "upsert_event", "delete_event", "create_calendar"))
 	editTitle(t, h, d.ID, "Új cím")
@@ -408,8 +413,20 @@ func TestDisconnectingStopsSyncing(t *testing.T) {
 	if got := len(callsWith(h, "anna", "upsert_event", "delete_event", "create_calendar")); got != writes {
 		t.Fatalf("writes = %d, want still %d", got, writes)
 	}
-	// The calendar stays in their Google account, as it was.
-	expectEvents(t, h, "anna", "Társasjáték")
+	expectEvents(t, h, "anna")
+
+	// Connecting again starts with a fresh calendar, filled again.
+	connectGoogle(t, h, "anna")
+	runSync(t, h)
+	live := 0
+	for _, c := range h.Calendar.Calendars() {
+		if !c.Deleted {
+			live++
+		}
+	}
+	if live != 0 {
+		t.Fatalf("live calendars = %d, want none (the Esemeny is Elmaradt)", live)
+	}
 }
 
 func TestSyncingIsIdempotent(t *testing.T) {
@@ -423,20 +440,82 @@ func TestSyncingIsIdempotent(t *testing.T) {
 	runSync(t, h)
 	expectEvents(t, h, "anna", "Új cím")
 
-	// Asking again with nothing changed calls Google no more.
+	// Syncing again and again with nothing changed calls Google no more.
 	calls := len(h.Calendar.Calls())
-	connectGoogle(t, h, "anna") // backfills every Esemeny
-	runSync(t, h)
+	for range 3 {
+		editTitle(t, h, d.ID, "Új cím") // a sync request, same content
+		runSync(t, h)
+	}
 	if got := len(h.Calendar.Calls()); got != calls {
 		t.Fatalf("calls = %d, want still %d", got, calls)
 	}
 	expectEvents(t, h, "anna", "Új cím")
 }
 
+func TestReconnectingRewritesEveryEventAndRecreatesADeletedCalendar(t *testing.T) {
+	h, _ := naptarTrip(t, "anna")
+	runSync(t, h)
+	h.Calendar.DeleteCalendarAsOwner(h.Calendar.Calendars()[0].ID)
+
+	// No edit: reconnecting alone puts it right.
+	connectGoogle(t, h, "anna")
+	runSync(t, h)
+	if n := len(h.Calendar.Calendars()); n != 2 {
+		t.Fatalf("calendars = %d, want a new one", n)
+	}
+	expectEvents(t, h, "anna", "Társasjáték")
+}
+
+func TestConnectingWithoutCalendarAccessIsRefused(t *testing.T) {
+	h := apptest.New(t)
+	addFelhasznalo(t, h, "anna", "Anna")
+	code := h.Calendar.AuthorizeWithoutCalendar("no-scope", "refresh-anna")
+	if err := h.App.ConnectGoogleNaptar(context.Background(), "anna", code); !errors.Is(err, app.ErrGoogleScopeMissing) {
+		t.Fatalf("err = %v, want ErrGoogleScopeMissing", err)
+	}
+	if got := googleState(t, h, "anna"); got != app.GoogleNaptarDisconnected {
+		t.Fatalf("state = %s, want disconnected", got)
+	}
+}
+
+func TestACalendarCreatedTwiceIsDeletedAgain(t *testing.T) {
+	h := apptest.New(t)
+	ctx := context.Background()
+	c := csoportOf(t, h)
+	connectGoogle(t, h, "anna")
+	for range 2 {
+		e := propose(t, h, "anna", c.ID, 1)
+		d := detail(t, h, "anna", e.ID)
+		answer(t, h, "anna", d, 0, domain.Igen)
+		confirm(t, h, "anna", d, 0)
+	}
+	// While the first job creates the calendar, another runner syncs the
+	// second Esemeny and creates (and stores) its own first.
+	h.Calendar.DuringNext(func() {
+		if err := h.App.RunDueJobs(ctx); err != nil {
+			t.Errorf("inner RunDueJobs: %v", err)
+		}
+	})
+	runSync(t, h)
+
+	live := []string{}
+	for _, cal := range h.Calendar.Calendars() {
+		if !cal.Deleted {
+			live = append(live, cal.ID)
+		}
+	}
+	if len(h.Calendar.Calendars()) != 2 || len(live) != 1 {
+		t.Fatalf("calendars = %+v, want two created and one left", h.Calendar.Calendars())
+	}
+	if events := h.Calendar.Events(live[0]); len(events) != 2 {
+		t.Fatalf("events = %+v, want both Esemenyek in the calendar left", events)
+	}
+}
+
 func TestADeletedCalendarIsCreatedAgain(t *testing.T) {
 	h, d := naptarTrip(t, "anna")
 	runSync(t, h)
-	h.Calendar.DeleteCalendar(h.Calendar.Calendars()[0].ID)
+	h.Calendar.DeleteCalendarAsOwner(h.Calendar.Calendars()[0].ID)
 
 	editTitle(t, h, d.ID, "Új cím")
 	runSync(t, h)

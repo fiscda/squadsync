@@ -34,9 +34,8 @@ const LocalTimeLayout = "2006-01-02T15:04"
 // LocalDateLayout is how a whole-day Idopont's days arrive: a Budapest date.
 const LocalDateLayout = "2006-01-02"
 
-// Budapest is the one time zone of the app. Times are stored in UTC and
-// shown in Budapest time; there are no per-user time zones.
-var Budapest = mustLoadLocation("Europe/Budapest")
+// Budapest is the one time zone of the app (domain.Budapest).
+var Budapest = domain.Budapest
 
 // ErrIdopontNotAnswerable means the Idopont can't be answered in the
 // Esemeny's current state (see answerable).
@@ -550,12 +549,4 @@ func requireEsemenyTag(ctx context.Context, q store.Queries, esemenyID, felhaszn
 		return domain.Esemeny{}, err
 	}
 	return e, nil
-}
-
-func mustLoadLocation(name string) *time.Location {
-	loc, err := time.LoadLocation(name)
-	if err != nil {
-		panic(fmt.Sprintf("load time zone %s: %v", name, err))
-	}
-	return loc
 }

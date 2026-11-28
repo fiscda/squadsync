@@ -9,9 +9,12 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"squadsync-be/internal/domain"
 )
 
 // Google's OAuth and Calendar endpoints.
@@ -21,16 +24,14 @@ const (
 	GoogleCalendarAPIBase = "https://www.googleapis.com/calendar/v3"
 )
 
-// googleTimeZone is the time zone of the calendar and of all-day dates.
-const googleTimeZone = "Europe/Budapest"
+// googleCalendarScope is the only scope the app asks for (ADR-0005).
+const googleCalendarScope = "https://www.googleapis.com/auth/calendar.app.created"
 
-var budapest = func() *time.Location {
-	loc, err := time.LoadLocation(googleTimeZone)
-	if err != nil {
-		panic(fmt.Sprintf("load time zone %s: %v", googleTimeZone, err))
-	}
-	return loc
-}()
+// Event times and all-day dates are in the app's one time zone.
+var (
+	googleTimeZone = domain.BudapestName
+	budapest       = domain.Budapest
+)
 
 // GoogleCalendarClient is the real GoogleCalendar, on plain net/http. It
 // uses the Google OAuth client of GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
@@ -44,7 +45,7 @@ type GoogleCalendarClient struct {
 	TokenURL  string
 	RevokeURL string
 	APIBase   string
-	// HTTPClient defaults to a client with a 15-second timeout.
+	// HTTPClient defaults to the gateways' shared client (defaultHTTPClient).
 	HTTPClient *http.Client
 
 	mu     sync.Mutex
@@ -59,10 +60,7 @@ type googleAccessToken struct {
 }
 
 func (c *GoogleCalendarClient) client() *http.Client {
-	if c.HTTPClient != nil {
-		return c.HTTPClient
-	}
-	return &http.Client{Timeout: 15 * time.Second}
+	return orDefaultClient(c.HTTPClient)
 }
 
 func orDefault(v, def string) string {
@@ -77,6 +75,7 @@ type googleTokenResponse struct {
 	AccessToken  string `json:"access_token"`
 	ExpiresIn    int    `json:"expires_in"`
 	RefreshToken string `json:"refresh_token"`
+	Scope        string `json:"scope"`
 	Error        string `json:"error"`
 	Description  string `json:"error_description"`
 }
@@ -101,7 +100,7 @@ func (c *GoogleCalendarClient) postToken(ctx context.Context, form url.Values) (
 		if tr.Error == "invalid_grant" {
 			return tr, fmt.Errorf("%w (%s)", errInvalidGrant, tr.Description)
 		}
-		return tr, fmt.Errorf("google token endpoint: status %d: %s", status, body)
+		return tr, fmt.Errorf("google token endpoint: status %d: %s", status, trimBody(body))
 	}
 	return tr, nil
 }
@@ -147,6 +146,10 @@ func (c *GoogleCalendarClient) ExchangeCalendarCode(ctx context.Context, code, r
 	}
 	if err != nil {
 		return "", fmt.Errorf("google code exchange: %w", err)
+	}
+	if !slices.Contains(strings.Fields(tr.Scope), googleCalendarScope) {
+		// The person unticked calendar access on Google's consent page.
+		return "", fmt.Errorf("%w (granted %q)", ErrGoogleScopeMissing, tr.Scope)
 	}
 	if tr.RefreshToken == "" {
 		// Only without access_type=offline and prompt=consent.
@@ -227,7 +230,20 @@ func (c *GoogleCalendarClient) api(ctx context.Context, refreshToken, method, pa
 }
 
 func googleStatusError(what string, status int, body []byte) error {
-	return fmt.Errorf("google %s: status %d: %s", what, status, body)
+	return fmt.Errorf("google %s: status %d: %s", what, status, trimBody(body))
+}
+
+// maxLoggedBody bounds how much of an answer from Google reaches the logs
+// and a job's last_error.
+const maxLoggedBody = 300
+
+// trimBody shortens an answer from Google to one bounded line.
+func trimBody(body []byte) string {
+	s := strings.Join(strings.Fields(string(body)), " ")
+	if r := []rune(s); len(r) > maxLoggedBody {
+		s = string(r[:maxLoggedBody]) + "…"
+	}
+	return s
 }
 
 // CreateCalendar creates a secondary calendar (POST /calendars).
@@ -321,7 +337,7 @@ func (c *GoogleCalendarClient) UpsertEvent(ctx context.Context, refreshToken, ca
 	case status >= 200 && status <= 299:
 		return nil
 	case status == http.StatusNotFound:
-		return fmt.Errorf("%w: %s", ErrGoogleCalendarGone, body)
+		return fmt.Errorf("%w: %s", ErrGoogleCalendarGone, trimBody(body))
 	case status == http.StatusConflict:
 		// It exists after all (another writer, or deleted and kept): replace.
 		status, body, err = put()
@@ -335,6 +351,19 @@ func (c *GoogleCalendarClient) UpsertEvent(ctx context.Context, refreshToken, ca
 	default:
 		return googleStatusError("create event", status, body)
 	}
+}
+
+// DeleteCalendar deletes the calendar (DELETE /calendars/{id}); 404 and 410
+// mean it's already gone.
+func (c *GoogleCalendarClient) DeleteCalendar(ctx context.Context, refreshToken, calendarID string) error {
+	status, body, err := c.api(ctx, refreshToken, http.MethodDelete, "/calendars/"+url.PathEscape(calendarID), nil)
+	if err != nil {
+		return err
+	}
+	if (status >= 200 && status <= 299) || status == http.StatusNotFound || status == http.StatusGone {
+		return nil
+	}
+	return googleStatusError("delete calendar", status, body)
 }
 
 // DeleteEvent deletes the event; 404 and 410 mean it's already gone.

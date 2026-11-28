@@ -34,11 +34,15 @@ func (f *fakeGoogle) server(t *testing.T) *httptest.Server {
 		}
 		switch r.FormValue("grant_type") {
 		case "authorization_code":
+			if r.FormValue("code") == "noscope" {
+				_, _ = w.Write([]byte(`{"access_token":"at-x","expires_in":3600,"refresh_token":"rt-x","scope":"openid"}`))
+				return
+			}
 			if r.FormValue("code") != "good" || r.FormValue("redirect_uri") != "http://localhost:3000/fiok/google/callback" {
 				http.Error(w, `{"error":"invalid_grant"}`, http.StatusBadRequest)
 				return
 			}
-			_, _ = w.Write([]byte(`{"access_token":"at-1","expires_in":3600,"refresh_token":"rt"}`))
+			_, _ = w.Write([]byte(`{"access_token":"at-1","expires_in":3600,"refresh_token":"rt","scope":"https://www.googleapis.com/auth/calendar.app.created"}`))
 		case "refresh_token":
 			if f.revoked || r.FormValue("refresh_token") != "rt" {
 				http.Error(w, `{"error":"invalid_grant","error_description":"Token has been expired or revoked."}`, http.StatusBadRequest)
@@ -61,6 +65,12 @@ func (f *fakeGoogle) server(t *testing.T) *httptest.Server {
 			return
 		}
 		_, _ = w.Write([]byte(`{"id":"cal@group.calendar.google.com"}`))
+	})
+	api.HandleFunc("DELETE /calendars/{cal}", func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		delete(f.events, r.PathValue("cal"))
+		w.WriteHeader(http.StatusNoContent)
 	})
 	api.HandleFunc("PUT /calendars/{cal}/events/{id}", func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
@@ -132,6 +142,9 @@ func TestGoogleCalendarClientAgainstAFakeGoogle(t *testing.T) {
 	if _, err := c.ExchangeCalendarCode(ctx, "bad", "http://localhost:3000/fiok/google/callback"); !errors.Is(err, gateway.ErrGoogleCodeRejected) {
 		t.Fatalf("bad code: err = %v, want ErrGoogleCodeRejected", err)
 	}
+	if _, err := c.ExchangeCalendarCode(ctx, "noscope", "http://localhost:3000/fiok/google/callback"); !errors.Is(err, gateway.ErrGoogleScopeMissing) {
+		t.Fatalf("no calendar scope: err = %v, want ErrGoogleScopeMissing", err)
+	}
 	rt, err := c.ExchangeCalendarCode(ctx, "good", "http://localhost:3000/fiok/google/callback")
 	if err != nil || rt != "rt" {
 		t.Fatalf("exchange = %q, %v; want rt", rt, err)
@@ -176,6 +189,10 @@ func TestGoogleCalendarClientAgainstAFakeGoogle(t *testing.T) {
 	}
 	if err := c.DeleteEvent(ctx, rt, cal, "sstimed"); err != nil {
 		t.Fatalf("deleting again: %v, want no error", err)
+	}
+
+	if err := c.DeleteCalendar(ctx, rt, cal); err != nil {
+		t.Fatalf("delete calendar: %v", err)
 	}
 
 	// Revoked: the cached access token stops working and refreshing fails.
