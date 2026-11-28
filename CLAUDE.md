@@ -22,7 +22,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. Domain terms are
 
 ## Commands
 
-- **Every check:** `make test` (Go tests) and `make lint` (Biome, Next typegen, tsc). Both must pass before you open a PR. Also run `cd squadsync-be && go vet ./... && gofmt -l .`.
+- **Every check:** `make test` (Go tests) and `make lint` (Biome, Next typegen, tsc). Both must pass before you open a PR. Also run `cd squadsync-be && go vet ./... && gofmt -l . && go test -race -timeout 30m ./...`. The race run takes about 10 minutes, longer than Go's default timeout.
 - **Running locally:** `make install`, then `make dev`. Variables come from the root `.env`, and `.env.example` lists them all.
 - **Frontend dependencies:** always use `bun` (never npm, yarn or pnpm).
 

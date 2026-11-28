@@ -45,6 +45,7 @@ func New(a *app.App, secret string, log *slog.Logger) http.Handler {
 	s.registerVendeg(mux)
 	s.registerKiegeszito(mux)
 	s.registerFelszereles(mux)
+	s.registerKaja(mux)
 	s.registerKoltsegek(mux)
 	s.registerAutok(mux)
 	s.registerSzallas(mux)
