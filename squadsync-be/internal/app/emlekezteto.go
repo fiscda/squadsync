@@ -186,15 +186,17 @@ func (a *App) runEmlekezteto(ctx context.Context, q store.Queries, j store.Job) 
 	}
 	return func(ctx context.Context) {
 		for _, f := range cimzettek {
-			a.sendEmlekeztetoDM(ctx, e.CsoportID, f, msg)
+			m := msg
+			m.CsoportName = a.csoportNameFor(ctx, e.CsoportID, f, msg.CsoportName)
+			a.sendEmlekeztetoDM(ctx, e.CsoportID, f, m)
 		}
 	}, nil
 }
 
 // emlekeztetoCimzettek are the Felhasznalok to remind of the confirmed
 // Idopont: those with igen or talan on it who count (see
-// countsAsResztvevo), which is the seam where #13 adds Vendegs who are
-// Felhasznalok. A name-only Vendeg has no Felhasznalo to DM.
+// countsAsResztvevo), Tags and Vendegek who are Felhasznalok. A name-only
+// Vendeg has no Felhasznalo to DM.
 func emlekeztetoCimzettek(i domain.Idopont, visszajelzesek []domain.VisszajelzesOfEsemeny) []string {
 	var out []string
 	for _, v := range visszajelzesek {

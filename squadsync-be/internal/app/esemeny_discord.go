@@ -77,6 +77,9 @@ func (a *App) esemenyMessage(ctx context.Context, q store.Queries, e domain.Esem
 			Igen:        allas.Igen,
 			Talan:       allas.Talan,
 			Nem:         allas.Nem,
+			VendegIgen:  allas.VendegIgen,
+			VendegTalan: allas.VendegTalan,
+			VendegNem:   allas.VendegNem,
 			Helyezes:    int(allas.Helyezes),
 			Answerable:  allas.Answerable,
 			Confirmed:   allas.Confirmed,
@@ -87,7 +90,11 @@ func (a *App) esemenyMessage(ctx context.Context, q store.Queries, e domain.Esem
 		m.Idopontok[n] = line
 	}
 	for _, r := range d.Resztvevok {
-		m.Resztvevok = append(m.Resztvevok, r.Name)
+		name := r.Name
+		if r.IsVendeg {
+			name += " (vendég)"
+		}
+		m.Resztvevok = append(m.Resztvevok, name)
 	}
 	linkable := discordLinkable(pageURL)
 	if linkable {
