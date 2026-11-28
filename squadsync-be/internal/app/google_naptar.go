@@ -335,6 +335,10 @@ func (a *App) syncNaptarOfEsemeny(ctx context.Context, q store.Queries, esemenyI
 		return err
 	}
 	for _, r := range resztvevokOf(e, visszajelzesek) {
+		// A name-only Vendeg has no calendar; Felhasznalo Vendegek do.
+		if r.FelhasznaloID == "" {
+			continue
+		}
 		ids = append(ids, r.FelhasznaloID)
 	}
 	return a.requestNaptarSync(ctx, q, esemenyID, ids...)
@@ -669,7 +673,7 @@ func (a *App) desiredCalendarEvent(ctx context.Context, q store.Queries, esemeny
 	if err != nil {
 		return gateway.CalendarEvent{}, false, err
 	}
-	if !slices.ContainsFunc(resztvevokOf(e, visszajelzesek), func(r domain.Resztvevo) bool {
+	if felhasznaloID == "" || !slices.ContainsFunc(resztvevokOf(e, visszajelzesek), func(r domain.Resztvevo) bool {
 		return r.FelhasznaloID == felhasznaloID
 	}) {
 		return gateway.CalendarEvent{}, false, nil

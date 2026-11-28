@@ -260,8 +260,11 @@ const MaxAnswerRows = 5
 type IdopontLine struct {
 	ID string
 	// Label is its Budapest time, ready to show.
-	Label            string
-	Igen, Talan, Nem int
+	Label string
+	// Igen, Talan and Nem count the Tags (the Helyezes counts only them);
+	// VendegIgen, VendegTalan and VendegNem the Vendegek on top.
+	Igen, Talan, Nem                   int
+	VendegIgen, VendegTalan, VendegNem int
 	// Helyezes is 0 when nobody has answered it.
 	Helyezes int
 	// Answerable asks for igen/talán/nem buttons on it.

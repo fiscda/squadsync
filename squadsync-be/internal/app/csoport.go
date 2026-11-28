@@ -295,6 +295,11 @@ func (a *App) deleteTag(ctx context.Context, q store.Queries, csoportID, targetI
 		left.esemenyIDs = append(left.esemenyIDs, s.ID)
 		left.jobs = append(left.jobs, jobs...)
 	}
+	// Their name-only Vendegek go to each Esemeny's Szervezo (see
+	// HandVendegekToSzervezo), who answers, claims and pays for them now.
+	if err := q.HandVendegekToSzervezo(ctx, csoportID, targetID); err != nil {
+		return tagLeft{}, err
+	}
 	if err := q.DeleteTag(ctx, csoportID, targetID); err != nil {
 		return tagLeft{}, err
 	}

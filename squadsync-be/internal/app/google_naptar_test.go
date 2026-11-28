@@ -535,3 +535,67 @@ func TestAChangeWhileGoogleIsCalledIsNotLost(t *testing.T) {
 	runSync(t, h)
 	expectEvents(t, h, "anna", "Kettő")
 }
+
+// pendingGcalSyncs counts the due gcal_sync jobs.
+func pendingGcalSyncs(t *testing.T, h *apptest.Harness) int {
+	t.Helper()
+	ctx := context.Background()
+	ids, err := h.Store.ListDueJobIDs(ctx, h.Clock.Now(), 100)
+	if err != nil {
+		t.Fatalf("ListDueJobIDs: %v", err)
+	}
+	n := 0
+	for _, id := range ids {
+		j, err := h.Store.FindJob(ctx, id)
+		if err != nil {
+			t.Fatalf("FindJob: %v", err)
+		}
+		if j.Kind == "gcal_sync" {
+			n++
+		}
+	}
+	return n
+}
+
+func TestAFelhasznaloVendegWithIgenGetsTheEvent(t *testing.T) {
+	w := newVendegWorld(t)
+	connectGoogle(t, w.h, "vera")
+	w = w.confirmed(t)
+	runSync(t, w.h)
+	expectEvents(t, w.h, "vera", "Társasjáték")
+}
+
+func TestANameOnlyVendegCausesNoSync(t *testing.T) {
+	w := newVendegWorld(t)
+	connectGoogle(t, w.h, "bela")
+	w = w.confirmed(t) // Bela says igen for Nagyi too
+	runSync(t, w.h)
+	expectEvents(t, w.h, "bela", "Társasjáték")
+
+	// Bela answering nem for Nagyi changes nothing in Bela's calendar.
+	answerFor(t, w, "bela", w.nagyi, 0, domain.Nem)
+	if n := pendingGcalSyncs(t, w.h); n != 0 {
+		t.Fatalf("pending gcal_sync jobs = %d, want none", n)
+	}
+	runSync(t, w.h)
+	expectEvents(t, w.h, "bela", "Társasjáték")
+}
+
+func TestRemovingAFelhasznaloVendegDeletesTheirEvent(t *testing.T) {
+	w := newVendegWorld(t)
+	connectGoogle(t, w.h, "vera")
+	w = w.confirmed(t)
+	runSync(t, w.h)
+
+	var vera domain.Vendeg
+	for _, v := range detail(t, w.h, "anna", w.d.ID).Vendegek {
+		if v.FelhasznaloID == "vera" {
+			vera = v.Vendeg
+		}
+	}
+	if err := w.h.App.RemoveVendeg(context.Background(), "anna", w.d.ID, vera.ID); err != nil {
+		t.Fatalf("RemoveVendeg: %v", err)
+	}
+	runSync(t, w.h)
+	expectEvents(t, w.h, "vera")
+}
