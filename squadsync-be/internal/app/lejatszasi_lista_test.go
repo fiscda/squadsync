@@ -465,3 +465,123 @@ func TestLejatszasiListaEsemenyekAreThoseTheCallerCanAddTo(t *testing.T) {
 		}
 	}
 }
+
+func TestATrackRemovedAndAddedAgainBeforeTheRemovalRanIsOnThePlaylistOnce(t *testing.T) {
+	h, d := partyWithLejatszasiLista(t)
+	dal := addDal(t, h, "bela", d.ID, trackLink(1))
+	runJobsUntilIdle(t, h)
+	if err := h.App.RemoveDal(context.Background(), "bela", d.ID, dal.ID); err != nil {
+		t.Fatalf("RemoveDal: %v", err)
+	}
+	// Added again while the removal is pending; its add may run first.
+	addDal(t, h, "anna", d.ID, trackLink(1))
+	runJobsUntilIdle(t, h)
+	expectItems(t, h, "playlist-1", uris(1))
+	l := lejatszasiLista(t, h, "anna", d.ID)
+	if len(l.Dalok) != 1 || l.Dalok[0].AddedBy != "anna" || l.Dalok[0].FelkerultAt == nil {
+		t.Fatalf("dalok = %+v, want Anna's, on Spotify", l.Dalok)
+	}
+}
+
+func TestFailedAddsAndRemovalsAreRetried(t *testing.T) {
+	h, d := partyWithLejatszasiLista(t)
+	ctx := context.Background()
+
+	// One failure: the backoff retries it. (The failures are set after
+	// AddDal, whose track lookup would take them.)
+	first := addDal(t, h, "bela", d.ID, trackLink(1))
+	h.Spotify.FailNext(errors.New("spotify is down"))
+	runJobs(t, h)
+	expectItems(t, h, "playlist-1", []string{})
+	h.Clock.Advance(time.Minute)
+	runJobsUntilIdle(t, h)
+	expectItems(t, h, "playlist-1", uris(1))
+
+	// An add that gives up is retried on the next AddDal.
+	addDal(t, h, "bela", d.ID, trackLink(2))
+	h.Spotify.FailTimes(5, errors.New("spotify is down"))
+	for range 5 {
+		runJobs(t, h)
+		h.Clock.Advance(3 * time.Hour)
+	}
+	if n := pendingJobs(t, h); n != 0 {
+		t.Fatalf("pending jobs = %d, want the add given up", n)
+	}
+	expectItems(t, h, "playlist-1", uris(1))
+	addDal(t, h, "bela", d.ID, trackLink(3))
+	runJobsUntilIdle(t, h)
+	expectItems(t, h, "playlist-1", uris(1, 2, 3))
+
+	// And on switching on again.
+	addDal(t, h, "bela", d.ID, trackLink(4))
+	h.Spotify.FailTimes(5, errors.New("spotify is down"))
+	for range 5 {
+		runJobs(t, h)
+		h.Clock.Advance(3 * time.Hour)
+	}
+	switchKiegeszito(t, h, "anna", d.ID, domain.LejatszasiLista, false)
+	switchKiegeszito(t, h, "anna", d.ID, domain.LejatszasiLista, true)
+	runJobsUntilIdle(t, h)
+	expectItems(t, h, "playlist-1", uris(1, 2, 3, 4))
+
+	// A failed removal is retried too.
+	h.Spotify.FailNext(errors.New("spotify is down"))
+	if err := h.App.RemoveDal(ctx, "bela", d.ID, first.ID); err != nil {
+		t.Fatalf("RemoveDal: %v", err)
+	}
+	runJobs(t, h)
+	expectItems(t, h, "playlist-1", uris(1, 2, 3, 4))
+	h.Clock.Advance(time.Minute)
+	runJobsUntilIdle(t, h)
+	expectItems(t, h, "playlist-1", uris(2, 3, 4))
+}
+
+func TestAFelhasznaloVendegAddsADal(t *testing.T) {
+	w := newVendegWorld(t)
+	switchKiegeszito(t, w.h, "anna", w.d.ID, domain.LejatszasiLista, true)
+	w = w.confirmed(t)
+	runJobsUntilIdle(t, w.h)
+
+	dal := addDal(t, w.h, "vera", w.d.ID, trackLink(1))
+	if dal.AddedBy != "vera" || dal.AddedByName != "Vera" {
+		t.Fatalf("dal = %+v, want Vera's", dal)
+	}
+	runJobsUntilIdle(t, w.h)
+	expectItems(t, w.h, "playlist-1", uris(1))
+	l := lejatszasiLista(t, w.h, "vera", w.d.ID)
+	if !l.CanAdd || len(l.Dalok) != 1 || !l.Dalok[0].CanRemove {
+		t.Fatalf("Vera's view = %+v", l)
+	}
+	list, err := w.h.App.LejatszasiListaEsemenyek(context.Background(), "vera")
+	if err != nil || len(list) != 1 || list[0].ID != w.d.ID {
+		t.Fatalf("Vera's esemenyek = %+v, %v", list, err)
+	}
+}
+
+func TestADalIsAddedWhenTheTrackLookupTimesOut(t *testing.T) {
+	h, d := partyWithLejatszasiLista(t)
+	h.Spotify.StallNextLookup()
+	dal := addDal(t, h, "bela", d.ID, trackLink(1))
+	if dal.Cim != "" || dal.AddedByName != "bela" {
+		t.Fatalf("dal = %+v, want it without a name yet", dal)
+	}
+	runJobsUntilIdle(t, h)
+	expectItems(t, h, "playlist-1", uris(1))
+	got := lejatszasiLista(t, h, "bela", d.ID).Dalok[0]
+	if got.Cim != "Dal "+track(1) || got.Eloadok != "Előadó" || got.FelkerultAt == nil {
+		t.Fatalf("dal after the job = %+v, want its name filled in", got)
+	}
+}
+
+func TestSpotifyLinksAreReadCaseInsensitively(t *testing.T) {
+	for link, want := range map[string]string{
+		"HTTPS://OPEN.Spotify.COM/track/" + track(1) + "?si=x":      track(1),
+		"open.spotify.com/track/" + track(2):                        track(2),
+		"<https://open.spotify.com/intl-de/track/" + track(3) + ">": track(3),
+	} {
+		got, err := app.ParseSpotifyTrack(link)
+		if err != nil || got != want {
+			t.Errorf("ParseSpotifyTrack(%q) = %q, %v; want %q", link, got, err, want)
+		}
+	}
+}

@@ -167,7 +167,7 @@ make lint   # cd squadsync-fe && bun run lint && bunx tsc --noEmit
    - Google must grant `calendar.app.created`; if the person unticks it on the consent page, Go refuses with code `google_scope_missing`.
 8. **Lejátszási lista** (ADR-0006, `squadsync-be/internal/app/lejatszasi_lista.go`):
    - Switching it on (or copying an Esemény that has it) schedules a durable `lejatszasi_lista_letrehozas` job, unless a playlist is stored or being created. It creates a public "<cím> – Squad Sync" playlist on the owner account (`POST /me/playlists`). The playlist is never deleted.
-   - Résztvevők add songs (Dalok) from Véglegesítve on, by pasting a Spotify track link or URI on the Esemény page or with `/zene link:<link> [esemeny:<Esemény>]` in Discord. A track is on a list at most once. Each Dal is added on Spotify by a durable `dal_hozzaadas` job (`POST /playlists/{id}/items`); one added while the playlist is still being created waits for it. Its name and artists come from `GET /tracks/{id}`.
+   - Résztvevők add songs (Dalok) from Véglegesítve on, by pasting a Spotify track link (`open.spotify.com/track/…`; `spotify.link` short links aren't resolved) or URI on the Esemény page or with `/zene link:<link> [esemeny:<Esemény>]` in Discord. A track is on a list at most once. Each Dal is added on Spotify by a durable `dal_hozzaadas` job (`POST /playlists/{id}/items`); one added while the playlist is still being created waits for it, and one whose job gave up is retried on the next add or switch-on. Its name and artists come from `GET /tracks/{id}`.
    - Its adder or the Szervező removes a Dal; a durable `dal_torles` job takes it off the playlist (`DELETE /playlists/{id}/items`).
 
 ## Go backend layout

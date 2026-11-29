@@ -78,7 +78,14 @@ func TestLejatszasiListaOverHTTP(t *testing.T) {
 	}
 	expectStatus(t, call(t, api, http.MethodPost, base+"/dal", `nope`, as("bela")), http.StatusBadRequest)
 
-	expectStatus(t, call(t, api, http.MethodPost, base+"/dal", addBody, as("bela")), http.StatusCreated)
+	rec = call(t, api, http.MethodPost, base+"/dal", addBody, as("bela"))
+	expectStatus(t, rec, http.StatusCreated)
+	if got := decode[struct {
+		AddedByName string `json:"addedByName"`
+		TrackID     string `json:"trackId"`
+	}](t, rec); got.AddedByName != "Béla" || got.TrackID != trackID {
+		t.Fatalf("add response = %+v, want Béla's track", got)
+	}
 	rec = call(t, api, http.MethodPost, base+"/dal", `{"link":"spotify:track:`+trackID+`"}`, as("bela"))
 	expectStatus(t, rec, http.StatusConflict)
 	if got := decode[errorResp](t, rec); got.Code != "lejatszasi_lista_duplikalt" {

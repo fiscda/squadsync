@@ -593,6 +593,8 @@ type SpotifyCall struct {
 type Spotify struct {
 	mu        sync.Mutex
 	fail      error
+	failTimes int
+	stall     bool
 	playlists []string
 	items     map[string][]string
 	calls     []SpotifyCall
@@ -603,10 +605,21 @@ type Spotify struct {
 var _ gateway.Spotify = (*Spotify)(nil)
 
 // FailNext makes the next call fail with err.
-func (s *Spotify) FailNext(err error) {
+func (s *Spotify) FailNext(err error) { s.FailTimes(1, err) }
+
+// FailTimes makes the next n calls fail with err.
+func (s *Spotify) FailTimes(n int, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.fail = err
+	s.fail, s.failTimes = err, n
+}
+
+// StallNextLookup makes the next GetTrack wait until its context ends, as
+// if Spotify didn't answer.
+func (s *Spotify) StallNextLookup() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stall = true
 }
 
 // SetTrack makes GetTrack answer t for its id.
@@ -630,11 +643,14 @@ func (s *Spotify) MissingTrack(id string) {
 	s.missing[id] = true
 }
 
-// failing returns the error FailNext set, once (the caller holds the lock).
+// failing returns the error FailTimes set, while it lasts (the caller
+// holds the lock).
 func (s *Spotify) failing() error {
-	err := s.fail
-	s.fail = nil
-	return err
+	if s.failTimes == 0 {
+		return nil
+	}
+	s.failTimes--
+	return s.fail
 }
 
 // CreatePlaylist records the playlist name and returns a fake playlist.
@@ -685,8 +701,14 @@ func (s *Spotify) RemovePlaylistItems(_ context.Context, playlistID string, uris
 }
 
 // GetTrack answers from what the test set up, or makes a track up.
-func (s *Spotify) GetTrack(_ context.Context, trackID string) (gateway.SpotifyTrack, error) {
+func (s *Spotify) GetTrack(ctx context.Context, trackID string) (gateway.SpotifyTrack, error) {
 	s.mu.Lock()
+	if s.stall {
+		s.stall = false
+		s.mu.Unlock()
+		<-ctx.Done()
+		return gateway.SpotifyTrack{}, ctx.Err()
+	}
 	defer s.mu.Unlock()
 	if err := s.failing(); err != nil {
 		return gateway.SpotifyTrack{}, err

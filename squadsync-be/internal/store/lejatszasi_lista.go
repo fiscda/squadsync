@@ -52,18 +52,6 @@ func (q Queries) InsertLejatszasiListaPlaylist(ctx context.Context, p domain.Lej
 	return n == 1, nil
 }
 
-// HasPendingJob tells whether the Esemeny has a pending job of the kind.
-func (q Queries) HasPendingJob(ctx context.Context, kind, esemenyID string) (bool, error) {
-	var found bool
-	err := q.db.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM job WHERE kind = ? AND esemeny_id = ? AND done_at IS NULL)`,
-		kind, esemenyID).Scan(&found)
-	if err != nil {
-		return false, fmt.Errorf("find pending job: %w", err)
-	}
-	return found, nil
-}
-
 const dalColumns = `d.id, d.esemeny_id, d.track_id, d.cim, d.eloadok, d.added_by, COALESCE(f.name, ''), d.felkerult_at, d.created_at`
 
 const dalFrom = ` FROM dal d LEFT JOIN felhasznalo f ON f.id = d.added_by`
@@ -158,6 +146,16 @@ func (q Queries) SetDalTrack(ctx context.Context, id, cim, eloadok string) error
 	_, err := q.db.ExecContext(ctx, `UPDATE dal SET cim = ?, eloadok = ? WHERE id = ?`, cim, eloadok, id)
 	if err != nil {
 		return fmt.Errorf("set dal track: %w", err)
+	}
+	return nil
+}
+
+// ClearDalFelkerult records that the Dal is no longer on the Spotify
+// playlist.
+func (q Queries) ClearDalFelkerult(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, `UPDATE dal SET felkerult_at = NULL WHERE id = ?`, id)
+	if err != nil {
+		return fmt.Errorf("clear dal felkerult: %w", err)
 	}
 	return nil
 }

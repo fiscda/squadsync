@@ -39,7 +39,9 @@ export async function LejatszasiListaPanel({ esemeny }: KiegeszitoPanelProps) {
         </p>
       ) : (
         <p className="text-sm text-zinc-500">
-          A lejátszási lista készül… Frissítsd az oldalt egy perc múlva.
+          A lejátszási lista készül… Frissítsd az oldalt egy perc múlva. Ha
+          sokáig nem jelenik meg, egy dal hozzáadása vagy a kiegészítő ki- és
+          bekapcsolása újra megpróbálja.
         </p>
       )}
 

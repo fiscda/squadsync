@@ -38,7 +38,15 @@ import (
 //     dal_hozzaadas for every Dal not yet on Spotify.
 //   - Removing (RemoveDal): its adder or the Szervezo, in the same states.
 //     The row goes at once; a durable dal_torles job removes the track
-//     from the playlist.
+//     from the playlist. If the track was added again meanwhile, the
+//     removal took the new Dal's copy off too, so its finish adds it again.
+//   - Retrying: ensurePlaylist (each AddDal and each switch-on) schedules a
+//     dal_hozzaadas for every Dal not yet on Spotify that has none pending,
+//     so a Dal whose job gave up is retried then. Each dal_hozzaadas has
+//     its own kerelem, so a new one is never taken for a done one.
+//   - Adding is at least once: if the process dies after Spotify added the
+//     track but before the job was marked done, the job runs again and the
+//     track is on the playlist twice. Removing the Dal removes both.
 //   - Dalok are content, not claims: a drop-out keeps them, so there is no
 //     releaseClaims.
 //
@@ -153,9 +161,14 @@ func ParseSpotifyTrack(link string) (string, error) {
 		if !strings.Contains(s, "://") {
 			s = "https://" + s
 		}
+		// spotify.link short links need a request to resolve, so they are
+		// refused: the share menu's "Copy link" gives an open.spotify.com one.
 		u, err := url.Parse(s)
-		if err != nil || (u.Scheme != "https" && u.Scheme != "http") ||
-			(u.Hostname() != "open.spotify.com" && u.Hostname() != "play.spotify.com") {
+		if err != nil {
+			return "", ErrDalLink
+		}
+		host := strings.ToLower(u.Hostname())
+		if (u.Scheme != "https" && u.Scheme != "http") || (host != "open.spotify.com" && host != "play.spotify.com") {
 			return "", ErrDalLink
 		}
 		parts := strings.Split(strings.Trim(u.Path, "/"), "/")
@@ -307,15 +320,13 @@ func (a *App) AddDal(ctx context.Context, felhasznaloID, esemenyID, link string)
 		} else if err != nil {
 			return err
 		}
+		// Schedules adding it (and any Dal whose adding gave up), or
+		// creating the playlist, whose finish adds it.
 		if err := a.ensurePlaylist(ctx, q, e.ID); err != nil {
 			return err
 		}
-		if _, err := q.FindLejatszasiListaPlaylist(ctx, e.ID); errors.Is(err, store.ErrNotFound) {
-			return nil // the creation job adds it
-		} else if err != nil {
-			return err
-		}
-		return a.scheduleDalHozzaadas(ctx, q, d)
+		d, err = q.FindDal(ctx, d.ID)
+		return err
 	})
 	if err != nil {
 		return domain.Dal{}, err
@@ -373,13 +384,15 @@ func lejatszasiListaSwitchedOn(ctx context.Context, t *kiegeszitoTx) error {
 
 // ensurePlaylist schedules creating the Esemeny's playlist, in the caller's
 // transaction, unless Spotify isn't set up, the Esemeny has one, or its
-// creation is pending. It is idempotent.
+// creation is pending. Once it has one, it schedules adding every Dal not
+// yet on Spotify that has no dal_hozzaadas pending (one whose job gave up).
+// It is idempotent.
 func (a *App) ensurePlaylist(ctx context.Context, q store.Queries, esemenyID string) error {
 	if !a.spotifyConfigured() {
 		return nil
 	}
 	if _, err := q.FindLejatszasiListaPlaylist(ctx, esemenyID); err == nil {
-		return nil
+		return a.scheduleWaitingDalok(ctx, q, esemenyID)
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
@@ -396,9 +409,12 @@ type kerelemPayload struct {
 	Kerelem string `json:"kerelem"`
 }
 
-// dalHozzaadasPayload identifies a dal_hozzaadas job.
+// dalHozzaadasPayload identifies a dal_hozzaadas job: the Dal, and a
+// kerelem that makes each job distinct, so a retry is never taken for an
+// earlier job that is done.
 type dalHozzaadasPayload struct {
-	Dal string `json:"dal"`
+	Dal     string `json:"dal"`
+	Kerelem string `json:"kerelem"`
 }
 
 // dalTorlesPayload identifies a dal_torles job.
@@ -407,8 +423,32 @@ type dalTorlesPayload struct {
 	Kerelem string `json:"kerelem"`
 }
 
+// scheduleDalHozzaadas schedules adding the Dal on Spotify, unless a job
+// for it is pending.
 func (a *App) scheduleDalHozzaadas(ctx context.Context, q store.Queries, d domain.Dal) error {
-	return a.scheduleJob(ctx, q, jobDalHozzaadas, d.EsemenyID, a.clock.Now(), dalHozzaadasPayload{Dal: d.ID})
+	pending, err := q.HasPendingJobFor(ctx, string(jobDalHozzaadas), d.EsemenyID, "dal", d.ID)
+	if err != nil || pending {
+		return err
+	}
+	return a.scheduleJob(ctx, q, jobDalHozzaadas, d.EsemenyID, a.clock.Now(), dalHozzaadasPayload{Dal: d.ID, Kerelem: randomID()})
+}
+
+// scheduleWaitingDalok schedules adding every Dal of the Esemeny that isn't
+// on Spotify yet.
+func (a *App) scheduleWaitingDalok(ctx context.Context, q store.Queries, esemenyID string) error {
+	dalok, err := q.ListDalok(ctx, esemenyID)
+	if err != nil {
+		return err
+	}
+	for _, d := range dalok {
+		if d.FelkerultAt != nil {
+			continue
+		}
+		if err := a.scheduleDalHozzaadas(ctx, q, d); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (a *App) scheduleDalTorles(ctx context.Context, q store.Queries, esemenyID, trackID string) error {
@@ -467,19 +507,7 @@ func (a *App) runLejatszasiListaLetrehozas(ctx context.Context, q store.Queries,
 				a.log.Warn("spotify playlist created twice; keeping the first", "esemeny", e.ID, "playlist", p.ID)
 				return nil
 			}
-			dalok, err := q.ListDalok(ctx, e.ID)
-			if err != nil {
-				return err
-			}
-			for _, d := range dalok {
-				if d.FelkerultAt != nil {
-					continue
-				}
-				if err := a.scheduleDalHozzaadas(ctx, q, d); err != nil {
-					return err
-				}
-			}
-			return nil
+			return a.scheduleWaitingDalok(ctx, q, e.ID)
 		}, nil
 	}, nil
 }
@@ -528,7 +556,8 @@ func (a *App) runDalHozzaadas(ctx context.Context, q store.Queries, j store.Job)
 		}
 		return func(ctx context.Context, q store.Queries) error {
 			if _, err := q.FindDal(ctx, d.ID); errors.Is(err, store.ErrNotFound) {
-				// Removed while it was being added: take it off again.
+				// Removed while it was being added: take it off again (and
+				// put back a Dal of the same track added since).
 				return a.scheduleDalTorles(ctx, q, d.EsemenyID, d.TrackID)
 			} else if err != nil {
 				return err
@@ -543,8 +572,9 @@ func (a *App) runDalHozzaadas(ctx context.Context, q store.Queries, j store.Job)
 	}, nil
 }
 
-// runDalTorles removes a removed Dal's track from the playlist, unless the
-// track was added to the list again meanwhile.
+// runDalTorles removes a removed Dal's track from the playlist. Spotify
+// removes every copy of it, so if the track is on the list again (added
+// back meanwhile), its finish adds the new Dal again.
 func (a *App) runDalTorles(ctx context.Context, q store.Queries, j store.Job) (durableCall, error) {
 	var payload dalTorlesPayload
 	if err := jobPayload(j, &payload); err != nil {
@@ -560,18 +590,25 @@ func (a *App) runDalTorles(ctx context.Context, q store.Queries, j store.Job) (d
 	if err != nil {
 		return nil, err
 	}
-	if _, err := q.FindDalByTrack(ctx, j.EsemenyID, payload.Track); err == nil {
-		return nil, nil
-	} else if !errors.Is(err, store.ErrNotFound) {
-		return nil, err
-	}
 	return func(ctx context.Context) (func(context.Context, store.Queries) error, error) {
 		cctx, cancel := context.WithTimeout(ctx, spotifyCallTimeout)
 		defer cancel()
 		if err := a.spotify.RemovePlaylistItems(cctx, p.PlaylistID, []string{domain.SpotifyTrackURI(payload.Track)}); err != nil {
 			return nil, fmt.Errorf("remove from spotify playlist: %w", err)
 		}
-		return nil, nil
+		return func(ctx context.Context, q store.Queries) error {
+			d, err := q.FindDalByTrack(ctx, j.EsemenyID, payload.Track)
+			if errors.Is(err, store.ErrNotFound) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if err := q.ClearDalFelkerult(ctx, d.ID); err != nil {
+				return err
+			}
+			return a.scheduleDalHozzaadas(ctx, q, d)
+		}, nil
 	}, nil
 }
 
