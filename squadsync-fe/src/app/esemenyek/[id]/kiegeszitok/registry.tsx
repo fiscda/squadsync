@@ -4,6 +4,7 @@ import { AutokPanel } from "./autok/panel";
 import { FelszerelesPanel } from "./felszereles/panel";
 import { KajaPanel } from "./kaja/panel";
 import { KoltsegekPanel } from "./koltsegek/panel";
+import { lejatszasiListaEntry } from "./lejatszasi_lista/entry";
 import type { KiegeszitoPanelProps } from "./panel-props";
 import { SzallasPanel } from "./szallas/panel";
 
@@ -109,7 +110,7 @@ export const kiegeszitoRegistry: Record<
         "Elértad a határt: ennyi étkezés vagy javaslat már nem fér bele.",
     },
   },
-  lejatszasi_lista: { label: "Lejátszási lista", icon: "🎵", Panel: null },
+  lejatszasi_lista: lejatszasiListaEntry,
 };
 
 export function isKiegeszitoKind(value: unknown): value is KiegeszitoKind {

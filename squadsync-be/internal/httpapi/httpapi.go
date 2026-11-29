@@ -52,6 +52,7 @@ func New(a *app.App, secret string, log *slog.Logger) http.Handler {
 	s.registerRaeres(mux)
 	s.registerIdozites(mux)
 	s.registerGoogleNaptar(mux)
+	s.registerLejatszasiLista(mux)
 
 	return requireSecret(secret, mux)
 }

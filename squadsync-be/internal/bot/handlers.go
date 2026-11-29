@@ -9,4 +9,5 @@ func (r *Router) registerAll() {
 	r.Modal(esemenyModalRoute, r.proposeFromModal)
 	r.Component(veglegesitesRoute, r.confirmButton)
 	r.Component(megvoltRoute, r.megvoltButton)
+	r.Command(r.zeneCommand())
 }

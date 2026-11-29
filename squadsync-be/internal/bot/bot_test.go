@@ -191,8 +191,11 @@ func TestCsatornaAutocompleteOffersOnlyAdminCsoports(t *testing.T) {
 func TestEveryCommandHasADefinition(t *testing.T) {
 	w := newWorld(t)
 	cmds := w.router.Commands()
-	if len(cmds) != 2 {
-		t.Fatalf("commands = %+v, want /csatorna and /esemeny", cmds)
+	if len(cmds) != 3 {
+		t.Fatalf("commands = %+v, want /csatorna, /esemeny and /zene", cmds)
+	}
+	if z := cmds[2]; z.Name != "zene" || len(z.Options) != 2 || !z.Options[0].Required || !z.Options[1].Autocomplete {
+		t.Fatalf("command 2 = %+v, want /zene with a link and an autocomplete esemeny", z)
 	}
 	for n, name := range []string{"csatorna", "esemeny"} {
 		if cmds[n].Name != name || len(cmds[n].Options) != 1 || !cmds[n].Options[0].Autocomplete {

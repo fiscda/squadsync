@@ -576,22 +576,150 @@ func (g *GoogleCalendar) Events(calendarID string) []gateway.CalendarEvent {
 	return out
 }
 
-// Spotify records playlist operations instead of calling Spotify. Created
-// playlists get predictable ids: "playlist-1", "playlist-2", ...
+// SpotifyCall is one recorded Spotify call that changes a playlist.
+type SpotifyCall struct {
+	// Op is "create", "add" or "remove".
+	Op         string
+	PlaylistID string
+	// Name is the created playlist's name.
+	Name string
+	URIs []string
+}
+
+// Spotify keeps playlists in memory instead of calling Spotify, and records
+// every call that changes one. Created playlists get predictable ids:
+// "playlist-1", "playlist-2", ... Every track exists, named "Dal <id>" by
+// "Előadó", unless a test sets it up with SetTrack or MissingTrack.
 type Spotify struct {
 	mu        sync.Mutex
+	fail      error
+	failTimes int
+	stall     bool
 	playlists []string
+	items     map[string][]string
+	calls     []SpotifyCall
+	tracks    map[string]gateway.SpotifyTrack
+	missing   map[string]bool
 }
 
 var _ gateway.Spotify = (*Spotify)(nil)
+
+// FailNext makes the next call fail with err.
+func (s *Spotify) FailNext(err error) { s.FailTimes(1, err) }
+
+// FailTimes makes the next n calls fail with err.
+func (s *Spotify) FailTimes(n int, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.fail, s.failTimes = err, n
+}
+
+// StallNextLookup makes the next GetTrack wait until its context ends, as
+// if Spotify didn't answer.
+func (s *Spotify) StallNextLookup() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stall = true
+}
+
+// SetTrack makes GetTrack answer t for its id.
+func (s *Spotify) SetTrack(t gateway.SpotifyTrack) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.tracks == nil {
+		s.tracks = map[string]gateway.SpotifyTrack{}
+	}
+	s.tracks[t.ID] = t
+}
+
+// MissingTrack makes GetTrack answer gateway.ErrSpotifyTrackNotFound for
+// the id.
+func (s *Spotify) MissingTrack(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.missing == nil {
+		s.missing = map[string]bool{}
+	}
+	s.missing[id] = true
+}
+
+// failing returns the error FailTimes set, while it lasts (the caller
+// holds the lock).
+func (s *Spotify) failing() error {
+	if s.failTimes == 0 {
+		return nil
+	}
+	s.failTimes--
+	return s.fail
+}
 
 // CreatePlaylist records the playlist name and returns a fake playlist.
 func (s *Spotify) CreatePlaylist(_ context.Context, name string) (gateway.Playlist, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := s.failing(); err != nil {
+		return gateway.Playlist{}, err
+	}
 	s.playlists = append(s.playlists, name)
 	id := fmt.Sprintf("playlist-%d", len(s.playlists))
+	if s.items == nil {
+		s.items = map[string][]string{}
+	}
+	s.items[id] = []string{}
+	s.calls = append(s.calls, SpotifyCall{Op: "create", PlaylistID: id, Name: name})
 	return gateway.Playlist{ID: id, URL: "https://open.spotify.com/playlist/" + id}, nil
+}
+
+// AddPlaylistItems appends the items to a playlist the fake created.
+func (s *Spotify) AddPlaylistItems(_ context.Context, playlistID string, uris []string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.failing(); err != nil {
+		return err
+	}
+	if _, ok := s.items[playlistID]; !ok {
+		return fmt.Errorf("fake spotify: no playlist %q", playlistID)
+	}
+	s.items[playlistID] = append(s.items[playlistID], uris...)
+	s.calls = append(s.calls, SpotifyCall{Op: "add", PlaylistID: playlistID, URIs: slices.Clone(uris)})
+	return nil
+}
+
+// RemovePlaylistItems removes every occurrence of the items.
+func (s *Spotify) RemovePlaylistItems(_ context.Context, playlistID string, uris []string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.failing(); err != nil {
+		return err
+	}
+	if _, ok := s.items[playlistID]; !ok {
+		return fmt.Errorf("fake spotify: no playlist %q", playlistID)
+	}
+	s.items[playlistID] = slices.DeleteFunc(s.items[playlistID], func(u string) bool { return slices.Contains(uris, u) })
+	s.calls = append(s.calls, SpotifyCall{Op: "remove", PlaylistID: playlistID, URIs: slices.Clone(uris)})
+	return nil
+}
+
+// GetTrack answers from what the test set up, or makes a track up.
+func (s *Spotify) GetTrack(ctx context.Context, trackID string) (gateway.SpotifyTrack, error) {
+	s.mu.Lock()
+	if s.stall {
+		s.stall = false
+		s.mu.Unlock()
+		<-ctx.Done()
+		return gateway.SpotifyTrack{}, ctx.Err()
+	}
+	defer s.mu.Unlock()
+	if err := s.failing(); err != nil {
+		return gateway.SpotifyTrack{}, err
+	}
+	if s.missing[trackID] {
+		return gateway.SpotifyTrack{}, gateway.ErrSpotifyTrackNotFound
+	}
+	if t, ok := s.tracks[trackID]; ok {
+		return t, nil
+	}
+	return gateway.SpotifyTrack{ID: trackID, Name: "Dal " + trackID, Artists: []string{"Előadó"}}, nil
 }
 
 // CreatedPlaylists returns the names of every created playlist, in order.
@@ -599,6 +727,20 @@ func (s *Spotify) CreatedPlaylists() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]string(nil), s.playlists...)
+}
+
+// Items returns the items on the playlist, in order.
+func (s *Spotify) Items(playlistID string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string{}, s.items[playlistID]...)
+}
+
+// Calls returns every recorded call that changed a playlist, in order.
+func (s *Spotify) Calls() []SpotifyCall {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]SpotifyCall(nil), s.calls...)
 }
 
 // CodeExchange is one recorded DiscordOAuth.ExchangeCode call.

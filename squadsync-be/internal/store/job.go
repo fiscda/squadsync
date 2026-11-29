@@ -250,3 +250,29 @@ func (q Queries) SetHatarido(ctx context.Context, esemenyID string, at *time.Tim
 	}
 	return requireAffected(res, "set hatarido")
 }
+
+// HasPendingJob tells whether the Esemeny has a pending job of the kind.
+func (q Queries) HasPendingJob(ctx context.Context, kind, esemenyID string) (bool, error) {
+	var found bool
+	err := q.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM job WHERE kind = ? AND esemeny_id = ? AND done_at IS NULL)`,
+		kind, esemenyID).Scan(&found)
+	if err != nil {
+		return false, fmt.Errorf("find pending job: %w", err)
+	}
+	return found, nil
+}
+
+// HasPendingJobFor tells whether the Esemeny has a pending job of the kind
+// whose payload has value at key (a top-level field, such as "dal").
+func (q Queries) HasPendingJobFor(ctx context.Context, kind, esemenyID, key, value string) (bool, error) {
+	var found bool
+	err := q.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM job WHERE kind = ? AND esemeny_id = ? AND done_at IS NULL
+		   AND json_extract(payload, '$.' || ?) = ?)`,
+		kind, esemenyID, key, value).Scan(&found)
+	if err != nil {
+		return false, fmt.Errorf("find pending job: %w", err)
+	}
+	return found, nil
+}

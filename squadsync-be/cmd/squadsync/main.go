@@ -5,6 +5,8 @@
 //
 //	squadsync           migrate the database, then serve
 //	squadsync migrate   migrate the database and exit
+//	squadsync spotify-auth  authorize the Spotify owner account once and
+//	                    print its refresh token (README.md)
 //
 // Configuration comes from environment variables (see ../../../.env.example):
 //
@@ -21,6 +23,10 @@
 //	GOOGLE_CLIENT_ID     the Google OAuth client id, for Google Calendar sync
 //	GOOGLE_CLIENT_SECRET   and its secret; without both (or BETTER_AUTH_URL),
 //	                     connecting Google Calendar is unavailable
+//	SPOTIFY_CLIENT_ID    the Spotify app's client id, for Lejatszasi lista
+//	SPOTIFY_CLIENT_SECRET  and its secret
+//	SPOTIFY_REFRESH_TOKEN  the owner's refresh token (squadsync spotify-auth);
+//	                     without all three, Lejatszasi lista has no playlists
 package main
 
 import (
@@ -74,6 +80,10 @@ type config struct {
 
 	googleClientID     string
 	googleClientSecret string
+
+	spotifyClientID     string
+	spotifyClientSecret string
+	spotifyRefreshToken string
 }
 
 func main() {
@@ -88,9 +98,12 @@ func run(log *slog.Logger, args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	if len(args) > 0 && args[0] == "spotify-auth" {
+		return runSpotifyAuth(ctx, os.Stdout)
+	}
 	migrateOnly := len(args) > 0 && args[0] == "migrate"
 	if len(args) > 0 && !migrateOnly {
-		return fmt.Errorf("unknown command %q (want no command, or \"migrate\")", args[0])
+		return fmt.Errorf("unknown command %q (want no command, \"migrate\" or \"spotify-auth\")", args[0])
 	}
 
 	cfg, err := loadConfig(migrateOnly)
@@ -143,12 +156,23 @@ func run(log *slog.Logger, args []string) error {
 		log.Info("GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET or BETTER_AUTH_URL is not set: Google Calendar sync is unavailable")
 	}
 
+	var spotify gateway.Spotify = gateway.Disabled{}
+	if cfg.spotifyClientID != "" && cfg.spotifyClientSecret != "" && cfg.spotifyRefreshToken != "" {
+		spotify = &gateway.SpotifyClient{
+			ClientID:     cfg.spotifyClientID,
+			ClientSecret: cfg.spotifyClientSecret,
+			RefreshToken: cfg.spotifyRefreshToken,
+		}
+	} else {
+		log.Info("SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET or SPOTIFY_REFRESH_TOKEN is not set: Lejátszási lista can't create playlists")
+	}
+
 	a := app.New(app.Deps{
 		Store:    s,
 		Clock:    clock.System{},
 		Discord:  discord,
 		Calendar: calendar,
-		Spotify:  gateway.Disabled{},
+		Spotify:  spotify,
 
 		DiscordOAuth: discordOAuth,
 		WebURL:       cfg.publicURL,
@@ -260,6 +284,10 @@ func loadConfig(migrateOnly bool) (config, error) {
 
 		googleClientID:     strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
 		googleClientSecret: strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
+
+		spotifyClientID:     strings.TrimSpace(os.Getenv("SPOTIFY_CLIENT_ID")),
+		spotifyClientSecret: strings.TrimSpace(os.Getenv("SPOTIFY_CLIENT_SECRET")),
+		spotifyRefreshToken: strings.TrimSpace(os.Getenv("SPOTIFY_REFRESH_TOKEN")),
 	}
 	if cfg.dbPath == "" {
 		return config{}, errors.New("DATABASE_PATH is required")

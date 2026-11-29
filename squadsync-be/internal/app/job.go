@@ -93,12 +93,16 @@ func (a *App) jobHandlers() map[jobKind]jobHandler {
 }
 
 // durableJobHandlers is the one place durable-mode job kinds are
-// registered. #23 adds the Spotify playlist here; gcal_sync is the Google
-// Calendar sync (google_naptar.go).
+// registered: gcal_sync is the Google Calendar sync (google_naptar.go), the
+// lejatszasi_lista and dal jobs are Spotify's (lejatszasi_lista.go).
 func (a *App) durableJobHandlers() map[jobKind]durableJobHandler {
 	handlers := map[jobKind]durableJobHandler{
 		jobGcalSync:           a.runGcalSync,
 		jobGcalCalendarDelete: a.runGcalCalendarDelete,
+
+		jobLejatszasiListaLetrehozas: a.runLejatszasiListaLetrehozas,
+		jobDalHozzaadas:              a.runDalHozzaadas,
+		jobDalTorles:                 a.runDalTorles,
 	}
 	for k, h := range a.testDurableJobs {
 		handlers[k] = h

@@ -369,10 +369,41 @@ type Playlist struct {
 	URL string
 }
 
-// Spotify manages playlists on the single owner account (ADR-0006).
+// SpotifyTrack is a Spotify track, for showing a Dal.
+type SpotifyTrack struct {
+	ID   string
+	Name string
+	// Artists are the names of its artists, in Spotify's order.
+	Artists []string
+}
+
+// Errors of Spotify.
+var (
+	// ErrSpotifyTrackNotFound means Spotify has no track with the id.
+	ErrSpotifyTrackNotFound = errors.New("gateway: spotify has no such track")
+	// ErrSpotifyTokenRevoked means Spotify refused the owner's refresh
+	// token: the owner revoked access, or the app's credentials changed.
+	// Only running the owner authorization again helps.
+	ErrSpotifyTokenRevoked = errors.New("gateway: spotify refused the refresh token")
+)
+
+// Spotify manages playlists on the single owner account (ADR-0006), with
+// the owner's refresh token. Every call fails with ErrSpotifyTokenRevoked
+// when Spotify refuses it.
 type Spotify interface {
-	// CreatePlaylist creates a public playlist with the given name.
+	// CreatePlaylist creates a public playlist with the given name
+	// (POST /me/playlists).
 	CreatePlaylist(ctx context.Context, name string) (Playlist, error)
+	// AddPlaylistItems appends the items (spotify:track:<id> URIs) to the
+	// playlist (POST /playlists/{id}/items), at most 100 at once.
+	AddPlaylistItems(ctx context.Context, playlistID string, uris []string) error
+	// RemovePlaylistItems removes every occurrence of the items from the
+	// playlist (DELETE /playlists/{id}/items). An item that isn't on it is
+	// no error.
+	RemovePlaylistItems(ctx context.Context, playlistID string, uris []string) error
+	// GetTrack reads a track (GET /tracks/{id}). It fails with
+	// ErrSpotifyTrackNotFound when there is none.
+	GetTrack(ctx context.Context, trackID string) (SpotifyTrack, error)
 }
 
 // Disabled implements every gateway and fails with ErrNotConfigured. The
@@ -490,4 +521,19 @@ func (Disabled) RevokeCalendarToken(context.Context, string) error {
 // CreatePlaylist implements Spotify.
 func (Disabled) CreatePlaylist(context.Context, string) (Playlist, error) {
 	return Playlist{}, ErrNotConfigured
+}
+
+// AddPlaylistItems implements Spotify.
+func (Disabled) AddPlaylistItems(context.Context, string, []string) error {
+	return ErrNotConfigured
+}
+
+// RemovePlaylistItems implements Spotify.
+func (Disabled) RemovePlaylistItems(context.Context, string, []string) error {
+	return ErrNotConfigured
+}
+
+// GetTrack implements Spotify.
+func (Disabled) GetTrack(context.Context, string) (SpotifyTrack, error) {
+	return SpotifyTrack{}, ErrNotConfigured
 }
