@@ -8,6 +8,8 @@ import {
   moveUtas,
   offerAuto,
   releaseUles,
+  setAutoigeny,
+  setAutovalasz,
   setSajatUton,
   updateAuto,
 } from "@/lib/kiegeszito/autok";
@@ -129,5 +131,28 @@ export async function setSajatUtonForVendegAction(
 ) {
   await runKiegeszitoChange(esemenyId, (felhasznaloId) =>
     setSajatUton(felhasznaloId, esemenyId, on, vendegId),
+  );
+}
+
+/** The Szervező sets how many Autók are needed. */
+export async function setAutoigenyAction(
+  esemenyId: string,
+  formData: FormData,
+) {
+  const darab = Number(String(formData.get("darab") ?? "").trim());
+  await runKiegeszitoChange(esemenyId, (felhasznaloId) =>
+    // Go checks the range; NaN would be sent as null.
+    setAutoigeny(
+      felhasznaloId,
+      esemenyId,
+      Number.isInteger(darab) ? darab : -1,
+    ),
+  );
+}
+
+/** "Hozok autót" or "Nem tudok autót hozni". */
+export async function setAutovalaszAction(esemenyId: string, hoz: boolean) {
+  await runKiegeszitoChange(esemenyId, (felhasznaloId) =>
+    setAutovalasz(felhasznaloId, esemenyId, hoz),
   );
 }

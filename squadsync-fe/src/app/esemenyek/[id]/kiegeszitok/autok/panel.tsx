@@ -1,5 +1,10 @@
 import type { Resztvevo } from "@/lib/backend";
-import { type AutoAllas, getAutok, type Szemely } from "@/lib/kiegeszito/autok";
+import {
+  type AutoAllas,
+  type Autok,
+  getAutok,
+  type Szemely,
+} from "@/lib/kiegeszito/autok";
 import { secondaryButtonClass } from "@/lib/ui";
 import {
   type KiegeszitoPanelProps,
@@ -12,6 +17,8 @@ import {
   moveUtasAction,
   offerAutoAction,
   releaseUlesAction,
+  setAutoigenyAction,
+  setAutovalaszAction,
   setSajatUtonAction,
   updateAutoAction,
 } from "./actions";
@@ -58,8 +65,19 @@ export async function AutokPanel({
     esemeny.resztvevok.some((r) => r.felhasznaloId === felhasznaloId);
   const anySetup = autok.autok.length > 0 || sajatUton.length > 0;
 
+  const canAnswer =
+    veglegesitve &&
+    autok.sajatAutoId === "" &&
+    esemeny.resztvevok.some((r) => r.felhasznaloId === felhasznaloId);
+
   return (
     <div className="flex flex-col gap-4">
+      <Autoigeny
+        esemenyId={esemeny.id}
+        autok={autok}
+        canAnswer={canAnswer}
+        veglegesitve={veglegesitve}
+      />
       {anySetup ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {helyNelkul.length > 0
@@ -181,6 +199,94 @@ export async function AutokPanel({
         autok={autok}
         vendegek={sajatVendegResztvevok(esemeny, felhasznaloId)}
       />
+    </div>
+  );
+}
+
+/**
+ * Autók as a need: how many the Szervező wants, who pledged one, and the
+ * caller's "Hozok autót" / "Nem tudok" answer. Discord asks the same with
+ * buttons.
+ */
+function Autoigeny({
+  esemenyId,
+  autok,
+  canAnswer,
+  veglegesitve,
+}: {
+  esemenyId: string;
+  autok: Autok;
+  canAnswer: boolean;
+  veglegesitve: boolean;
+}) {
+  const { autoigeny, vallalok, autovalaszok, sajatAutovalasz } = autok;
+  if (autoigeny === 0 && !autok.canSetAutoigeny) {
+    return null;
+  }
+  const igen = autovalaszok.filter((v) => v.hoz).map((v) => v.name);
+  const nem = autovalaszok.filter((v) => !v.hoz).map((v) => v.name);
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+      {autoigeny > 0 ? (
+        <p>
+          🚗 {autoigeny} autó kell, eddig {vallalok} vállalta
+          {vallalok >= autoigeny ? ". ✓" : "."}
+          {veglegesitve ? "" : " A véglegesítéskor szólunk a résztvevőknek."}
+        </p>
+      ) : (
+        <p className="text-zinc-500">
+          Add meg, hány autó kell: a résztvevők Discordon jelezhetik, ha tudnak
+          hozni.
+        </p>
+      )}
+      {igen.length > 0 ? <p>Hoz autót: {igen.join(", ")}</p> : null}
+      {nem.length > 0 ? (
+        <p className="text-zinc-500">Nem tud hozni: {nem.join(", ")}</p>
+      ) : null}
+      {canAnswer && autoigeny > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          <form action={setAutovalaszAction.bind(null, esemenyId, true)}>
+            <button
+              type="submit"
+              className={secondaryButtonClass}
+              disabled={sajatAutovalasz === true}
+            >
+              {sajatAutovalasz === true ? "Hozok autót ✓" : "Hozok autót"}
+            </button>
+          </form>
+          <form action={setAutovalaszAction.bind(null, esemenyId, false)}>
+            <button
+              type="submit"
+              className={secondaryButtonClass}
+              disabled={sajatAutovalasz === false}
+            >
+              {sajatAutovalasz === false ? "Nem tudok ✓" : "Nem tudok"}
+            </button>
+          </form>
+        </div>
+      ) : null}
+      {autok.canSetAutoigeny ? (
+        <form
+          action={setAutoigenyAction.bind(null, esemenyId)}
+          className="flex flex-wrap items-end gap-2"
+        >
+          <label className="flex flex-col gap-1">
+            Hány autó kell?
+            <input
+              name="darab"
+              type="number"
+              required
+              min={0}
+              max={20}
+              defaultValue={autoigeny}
+              className={`${inputClass} w-24`}
+            />
+          </label>
+          <button type="submit" className={secondaryButtonClass}>
+            Mentés
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }

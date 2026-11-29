@@ -260,7 +260,7 @@ func TestEsemenyMessageShowsBudapestTimesAndFallsBackToTheWebForMoreThanFiveIdop
 	answer(t, h, "bela", d, 5, domain.Nem)
 }
 
-func TestLocalhostWebURLIsShownAsTextNotAsALink(t *testing.T) {
+func TestLocalhostWebURLIsGivenAsThePageURLNotAsALink(t *testing.T) {
 	h := apptest.New(t)
 	local := app.New(app.Deps{
 		Store: h.Store, Clock: h.Clock, Discord: h.Discord, Calendar: h.Calendar, Spotify: h.Spotify,
@@ -279,8 +279,10 @@ func TestLocalhostWebURLIsShownAsTextNotAsALink(t *testing.T) {
 	if m.URL != "" || m.WebButton {
 		t.Fatalf("URL %q, WebButton %v; Discord rejects localhost links", m.URL, m.WebButton)
 	}
-	if !strings.Contains(m.Note, "weboldalon") || !strings.Contains(m.Note, page) {
-		t.Fatalf("Note = %q, want the page as text", m.Note)
+	// The page goes in PageURL, which the bot puts in the message's text
+	// (a footer note would never be clickable).
+	if m.PageURL != page || strings.Contains(m.Note, page) {
+		t.Fatalf("PageURL = %q, Note = %q; want the page in PageURL only", m.PageURL, m.Note)
 	}
 	if dm := h.Discord.DMsTo("discord-bela")[0]; dm.VoteRequest.WebURL != page {
 		t.Fatalf("vote request = %+v, want the page as text", dm.VoteRequest)

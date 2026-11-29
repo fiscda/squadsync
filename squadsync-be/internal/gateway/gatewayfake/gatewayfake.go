@@ -42,6 +42,15 @@ type DM struct {
 	Elszamolas *gateway.ElszamolasDM
 	// Szallas is set for a sleeper's DM that their Szoba is gone.
 	Szallas *gateway.SzallasDM
+	// KiegeszitoErtesites is set for a notification of what the
+	// Kiegeszitok need decided.
+	KiegeszitoErtesites *gateway.KiegeszitoErtesites
+}
+
+// ErtesitesPost is one Kiegeszito notification posted in a channel.
+type ErtesitesPost struct {
+	ChannelID string
+	Ertesites gateway.KiegeszitoErtesites
 }
 
 // AnnouncementPost is one announcement posted in a channel.
@@ -74,6 +83,7 @@ type Discord struct {
 	edits []Edit
 
 	announcements []AnnouncementPost
+	ertesitesek   []ErtesitesPost
 }
 
 var _ gateway.DiscordMessenger = (*Discord)(nil)
@@ -257,6 +267,36 @@ func (d *Discord) SendSzallasDM(_ context.Context, discordID string, z gateway.S
 	}
 	d.dms = append(d.dms, DM{DiscordID: discordID, Szallas: &z})
 	return nil
+}
+
+// PostKiegeszitoErtesites records the post.
+func (d *Discord) PostKiegeszitoErtesites(_ context.Context, channelID string, n gateway.KiegeszitoErtesites) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.fail != nil {
+		return d.fail
+	}
+	d.ertesitesek = append(d.ertesitesek, ErtesitesPost{ChannelID: channelID, Ertesites: n})
+	return nil
+}
+
+// SendKiegeszitoErtesitesDM records the message.
+func (d *Discord) SendKiegeszitoErtesitesDM(_ context.Context, discordID string, n gateway.KiegeszitoErtesites) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.fail != nil {
+		return d.fail
+	}
+	d.dms = append(d.dms, DM{DiscordID: discordID, KiegeszitoErtesites: &n})
+	return nil
+}
+
+// Ertesitesek returns every Kiegeszito notification posted in a channel,
+// in order.
+func (d *Discord) Ertesitesek() []ErtesitesPost {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return append([]ErtesitesPost(nil), d.ertesitesek...)
 }
 
 // Announcements returns every announcement posted in a channel, in order.

@@ -44,6 +44,7 @@ func init() {
 		kind:          domain.Szallas,
 		releaseClaims: releaseFoglalasok,
 		summary:       szallasSummary,
+		notice:        szallasNotice,
 	})
 }
 

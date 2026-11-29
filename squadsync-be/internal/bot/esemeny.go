@@ -58,15 +58,18 @@ const (
 
 // Layout of the Esemeny's message.
 const (
-	webButtonLabel    = "Válaszolj a weboldalon"
-	noVisszajelzesYet = "Még senki nem válaszolt."
-	confirmedMark     = "✅ "
-	resztvevokName    = "Résztvevők (%d)"
-	kiegeszitokName   = "Kiegészítők"
-	noResztvevo       = "Még senki."
-	helyszinMapsOnly  = "Térkép"
-	numberSeparator   = " · "
-	embedColor        = 0x5865F2
+	webButtonLabel       = "Válaszolj a weboldalon"
+	noVisszajelzesYet    = "Még senki nem válaszolt."
+	confirmedMark        = "✅ "
+	resztvevokName       = "Résztvevők (%d)"
+	kiegeszitokName      = "Kiegészítők"
+	noResztvevo          = "Még senki."
+	helyszinMapsOnly     = "Térkép"
+	webLinkMasked        = "🌐 [Weboldal](%s)"
+	webLinkBare          = "🌐 Weboldal: %s"
+	descriptionSeparator = "\n\n"
+	numberSeparator      = " · "
+	embedColor           = 0x5865F2
 
 	// Discord's limits on an embed.
 	maxEmbedTitleLength       = 256
@@ -157,7 +160,7 @@ func renderEsemeny(m gateway.EsemenyMessage) ([]*discordgo.MessageEmbed, []disco
 	embed := &discordgo.MessageEmbed{
 		Title:       field(m.Title, maxEmbedTitleLength),
 		URL:         m.URL,
-		Description: truncate(m.Description, maxEmbedDescriptionLength),
+		Description: description(m),
 		Color:       embedColor,
 		// An author name shows as plain text: no escaping.
 		Author: &discordgo.MessageEmbedAuthor{Name: truncate(m.CsoportName, maxEmbedAuthorLength)},
@@ -225,6 +228,28 @@ func renderEsemeny(m gateway.EsemenyMessage) ([]*discordgo.MessageEmbed, []disco
 		return nil, nil, fmt.Errorf("bot: esemeny message %s has %d button rows, Discord allows %d", m.EsemenyID, len(components), gateway.MaxAnswerRows)
 	}
 	return []*discordgo.MessageEmbed{embed}, components, nil
+}
+
+// description is the Esemeny's description with the link to its web page
+// under it: a masked link when Discord accepts the URL as a link, the bare
+// URL otherwise (localhost), which Discord still makes clickable in text.
+// The description is cut so the link always fits.
+func description(m gateway.EsemenyMessage) string {
+	var web string
+	switch {
+	case m.URL != "":
+		web = fmt.Sprintf(webLinkMasked, strings.NewReplacer("(", "%28", ")", "%29").Replace(m.URL))
+	case m.PageURL != "":
+		web = fmt.Sprintf(webLinkBare, m.PageURL)
+	}
+	if web == "" {
+		return truncate(m.Description, maxEmbedDescriptionLength)
+	}
+	if m.Description == "" {
+		return web
+	}
+	room := maxEmbedDescriptionLength - len([]rune(web)) - len(descriptionSeparator)
+	return truncate(m.Description, max(0, room)) + descriptionSeparator + web
 }
 
 // helyszin shows the Helyszin, its name linked to its Maps URL. A link that

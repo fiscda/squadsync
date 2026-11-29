@@ -49,6 +49,23 @@ export type Autok = {
   sajatUlesAutoId: string;
   sajatUtonVan: boolean;
   isSzervezo: boolean;
+  /** How many Autók the Szervező says are needed, 0 for no need set. */
+  autoigeny: number;
+  /** Résztvevők who pledged an Autó: igen answers and every Sofőr. */
+  vallalok: number;
+  /** Answers to the Autóigény, ordered by name. */
+  autovalaszok: Autovalasz[];
+  /** The caller's answer, null for none. */
+  sajatAutovalasz: boolean | null;
+  /** The caller may set the Autóigény (the Szervező, before it's over). */
+  canSetAutoigeny: boolean;
+};
+
+/** A Résztvevő's answer to the Autóigény: can they bring an Autó? */
+export type Autovalasz = {
+  felhasznaloId: string;
+  name: string;
+  hoz: boolean;
 };
 
 /** An Autó's Sofőr and passengers (for the fuel shortcut, #21). */
@@ -225,4 +242,26 @@ export async function setSajatUton(
     `${base(esemenyId)}/sajat-uton`,
     { on, vendegId },
   );
+}
+
+/** The Szervező sets how many Autók are needed (0 for none). */
+export async function setAutoigeny(
+  felhasznaloId: string,
+  esemenyId: string,
+  darab: number,
+): Promise<void> {
+  await callBackend<void>(felhasznaloId, "PUT", `${base(esemenyId)}/igeny`, {
+    darab,
+  });
+}
+
+/** The caller answers whether they can bring an Autó. */
+export async function setAutovalasz(
+  felhasznaloId: string,
+  esemenyId: string,
+  hoz: boolean,
+): Promise<void> {
+  await callBackend<void>(felhasznaloId, "PUT", `${base(esemenyId)}/valasz`, {
+    hoz,
+  });
 }

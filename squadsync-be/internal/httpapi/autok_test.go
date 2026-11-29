@@ -173,3 +173,40 @@ func TestUzemanyagOverHTTP(t *testing.T) {
 		t.Fatalf("kiadasok = %+v", k.Kiadasok)
 	}
 }
+
+func TestAutoigenyOverHTTP(t *testing.T) {
+	api, esemenyID, idopontok := lifecycleSetup(t)
+	base := "/esemeny/" + esemenyID + "/autok"
+	expectStatus(t, call(t, api, http.MethodPut, "/esemeny/"+esemenyID+"/kiegeszito/autok", `{"enabled":true}`, as("anna")), http.StatusNoContent)
+
+	expectStatus(t, call(t, api, http.MethodPut, base+"/igeny", `{"darab":2}`, as("bela")), http.StatusForbidden)
+	expectStatus(t, call(t, api, http.MethodPut, base+"/igeny", `{"darab":-1}`, as("anna")), http.StatusBadRequest)
+	expectStatus(t, call(t, api, http.MethodPut, base+"/igeny", `{"darab":2}`, as("anna")), http.StatusNoContent)
+
+	rec := call(t, api, http.MethodPut, base+"/valasz", `{"hoz":true}`, as("bela"))
+	expectStatus(t, rec, http.StatusConflict)
+	if e := decode[errorResp](t, rec); e.Code != "claiming_closed" {
+		t.Fatalf("code = %q, want claiming_closed", e.Code)
+	}
+	for _, who := range []string{"anna", "bela"} {
+		expectStatus(t, call(t, api, http.MethodPut, "/esemeny/"+esemenyID+"/idopont/"+idopontok[0]+"/visszajelzes", `{"valasz":"igen"}`, as(who)), http.StatusNoContent)
+	}
+	expectStatus(t, call(t, api, http.MethodPost, "/esemeny/"+esemenyID+"/veglegesites", `{"idopontId":"`+idopontok[0]+`"}`, as("anna")), http.StatusNoContent)
+	expectStatus(t, call(t, api, http.MethodPut, base+"/valasz", `{"hoz":true}`, as("bela")), http.StatusNoContent)
+
+	a := decode[struct {
+		Autoigeny    int `json:"autoigeny"`
+		Vallalok     int `json:"vallalok"`
+		Autovalaszok []struct {
+			FelhasznaloID string `json:"felhasznaloId"`
+			Name          string `json:"name"`
+			Hoz           bool   `json:"hoz"`
+		} `json:"autovalaszok"`
+		SajatAutovalasz *bool `json:"sajatAutovalasz"`
+		CanSetAutoigeny bool  `json:"canSetAutoigeny"`
+	}](t, call(t, api, http.MethodGet, base, "", as("anna")))
+	if a.Autoigeny != 2 || a.Vallalok != 1 || len(a.Autovalaszok) != 1 || a.Autovalaszok[0].Name != "Béla" || !a.Autovalaszok[0].Hoz ||
+		a.SajatAutovalasz != nil || !a.CanSetAutoigeny {
+		t.Fatalf("autok = %+v", a)
+	}
+}

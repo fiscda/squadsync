@@ -20,6 +20,8 @@ func (s *server) registerAutok(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /esemeny/{id}/autok/auto/{autoID}/utas", withFelhasznalo(s.moveUtas))
 	mux.HandleFunc("DELETE /esemeny/{id}/autok/ules", withFelhasznalo(s.releaseUles))
 	mux.HandleFunc("PUT /esemeny/{id}/autok/sajat-uton", withFelhasznalo(s.setSajatUton))
+	mux.HandleFunc("PUT /esemeny/{id}/autok/igeny", withFelhasznalo(s.setAutoigeny))
+	mux.HandleFunc("PUT /esemeny/{id}/autok/valasz", withFelhasznalo(s.setAutovalasz))
 }
 
 // The wire forms below are kept in sync by hand with
@@ -50,14 +52,26 @@ type autoAllasJSON struct {
 }
 
 type autokJSON struct {
-	Autok           []autoAllasJSON `json:"autok"`
-	SajatUton       []utasJSON      `json:"sajatUton"`
-	HelyNelkul      []utasJSON      `json:"helyNelkul"`
-	CanClaim        bool            `json:"canClaim"`
-	SajatAutoID     string          `json:"sajatAutoId"`
-	SajatUlesAutoID string          `json:"sajatUlesAutoId"`
-	SajatUtonVan    bool            `json:"sajatUtonVan"`
-	IsSzervezo      bool            `json:"isSzervezo"`
+	Autok           []autoAllasJSON  `json:"autok"`
+	SajatUton       []utasJSON       `json:"sajatUton"`
+	HelyNelkul      []utasJSON       `json:"helyNelkul"`
+	CanClaim        bool             `json:"canClaim"`
+	SajatAutoID     string           `json:"sajatAutoId"`
+	SajatUlesAutoID string           `json:"sajatUlesAutoId"`
+	SajatUtonVan    bool             `json:"sajatUtonVan"`
+	IsSzervezo      bool             `json:"isSzervezo"`
+	Autoigeny       int              `json:"autoigeny"`
+	Vallalok        int              `json:"vallalok"`
+	Autovalaszok    []autovalaszJSON `json:"autovalaszok"`
+	// SajatAutovalasz is the caller's answer, null for none.
+	SajatAutovalasz *bool `json:"sajatAutovalasz"`
+	CanSetAutoigeny bool  `json:"canSetAutoigeny"`
+}
+
+type autovalaszJSON struct {
+	FelhasznaloID string `json:"felhasznaloId"`
+	Name          string `json:"name"`
+	Hoz           bool   `json:"hoz"`
 }
 
 type autoUtasaiJSON struct {
@@ -92,6 +106,14 @@ func (s *server) getAutok(w http.ResponseWriter, r *http.Request, felhasznaloID 
 		SajatUlesAutoID: a.SajatUlesAutoID,
 		SajatUtonVan:    a.SajatUtonVan,
 		IsSzervezo:      a.IsSzervezo,
+		Autoigeny:       a.Autoigeny,
+		Vallalok:        a.Vallalok,
+		Autovalaszok:    make([]autovalaszJSON, 0, len(a.Autovalaszok)),
+		SajatAutovalasz: a.SajatAutovalasz,
+		CanSetAutoigeny: a.CanSetAutoigeny,
+	}
+	for _, v := range a.Autovalaszok {
+		out.Autovalaszok = append(out.Autovalaszok, autovalaszJSON{FelhasznaloID: v.FelhasznaloID, Name: v.Name, Hoz: v.Hoz})
 	}
 	for _, auto := range a.Autok {
 		out.Autok = append(out.Autok, autoAllasJSON{
@@ -216,6 +238,34 @@ func (s *server) setSajatUton(w http.ResponseWriter, r *http.Request, felhasznal
 	}
 	err := s.app.SetSajatUton(r.Context(), felhasznaloID, r.PathValue("id"), app.SajatUtonInput{On: body.On, VendegID: body.VendegID})
 	if err != nil {
+		s.writeAutokError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) setAutoigeny(w http.ResponseWriter, r *http.Request, felhasznaloID string) {
+	var body struct {
+		Darab int `json:"darab"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	if err := s.app.SetAutoigeny(r.Context(), felhasznaloID, r.PathValue("id"), body.Darab); err != nil {
+		s.writeAutokError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) setAutovalasz(w http.ResponseWriter, r *http.Request, felhasznaloID string) {
+	var body struct {
+		Hoz bool `json:"hoz"`
+	}
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	if err := s.app.SetAutovalasz(r.Context(), felhasznaloID, r.PathValue("id"), body.Hoz); err != nil {
 		s.writeAutokError(w, r, err)
 		return
 	}

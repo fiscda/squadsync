@@ -31,6 +31,7 @@ func init() {
 		kind:          domain.Felszereles,
 		releaseClaims: releaseVallalasok,
 		summary:       felszerelesSummary,
+		notice:        felszerelesNotice,
 	})
 }
 
@@ -247,7 +248,10 @@ func (a *App) AddTetel(ctx context.Context, felhasznaloID, esemenyID string, in 
 			AddedBy:       felhasznaloID,
 			CreatedAt:     a.clock.Now(),
 		}
-		return q.InsertTetel(ctx, t)
+		if err := q.InsertTetel(ctx, t); err != nil {
+			return err
+		}
+		return a.scheduleFelszerelesErtesites(ctx, q, e, t.CreatedAt)
 	})
 	if err != nil {
 		return domain.Tetel{}, err

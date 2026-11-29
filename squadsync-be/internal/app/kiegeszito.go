@@ -32,7 +32,9 @@ import (
 //   - Discord: every enabled Kiegeszito adds a fragment to the summary line
 //     of the Esemeny's message (summary). Every use case that changes a
 //     Kiegeszito ends with kiegeszitoChanged, which re-renders the message
-//     through the refresh job (the one writer of the message).
+//     through the refresh job (the one writer of the message). What needs
+//     the Resztvevok' decision is announced separately (notice, and the
+//     triggers in kiegeszito_ertesites.go).
 //
 // # How to add a Kiegeszito
 //
@@ -54,6 +56,7 @@ import (
 //     		kind:          domain.Autok,
 //     		releaseClaims: releaseUlesek,
 //     		summary:       autokSummary,
+//     		notice:        autokNotice,
 //     	})
 //     }
 //
@@ -176,6 +179,13 @@ type kiegeszito struct {
 	// while the Kiegeszito is on, outside any transaction, and must not
 	// queue work.
 	summary func(ctx context.Context, t *kiegeszitoTx) (string, error)
+
+	// notice is the Kiegeszito's point in the "döntésre vár" notification
+	// sent when the Esemeny is confirmed: what still needs the Resztvevok
+	// ("🎒 Felszerelés: 3 db hiányzik még"), the zero value for nothing.
+	// Like summary it runs only while the Kiegeszito is on, and must not
+	// queue work. See kiegeszito_ertesites.go.
+	notice func(ctx context.Context, t *kiegeszitoTx) (kiegeszitoNotice, error)
 }
 
 // kiegeszitoRegistry holds every registered Kiegeszito. It is filled by
