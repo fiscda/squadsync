@@ -1,10 +1,15 @@
+import { SummaryChevron } from "@/components/summary-chevron";
 import { resztvevoKey } from "@/lib/backend";
 import {
   getKoltsegek,
   type KiadasAllas,
   type Koltsegek,
 } from "@/lib/kiegeszito/koltsegek";
-import { secondaryButtonClass } from "@/lib/ui";
+import {
+  inputSmClass as inputClass,
+  secondaryButtonClass,
+  summaryClass,
+} from "@/lib/ui";
 import type { KiegeszitoPanelProps } from "../panel-props";
 import {
   addKiadasAction,
@@ -15,9 +20,6 @@ import {
 import { ElszamolasSection } from "./elszamolas";
 import { formatFt, formatNetto } from "./ft";
 import { KiadasForm, type KiadasFormPerson } from "./kiadas-form";
-
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
 
 /** Költségek: the Kiadások, their splits and everyone's balance. */
 export async function KoltsegekPanel({
@@ -44,13 +46,11 @@ export async function KoltsegekPanel({
   return (
     <div className="flex flex-col gap-4">
       {koltsegek.elszamolas?.allapot === "elszamolva" ? (
-        <p className="font-medium text-green-700 dark:text-green-400">
-          Elszámolva ✓
-        </p>
+        <p className="font-medium text-success">Elszámolva ✓</p>
       ) : null}
 
       {kiadasok.length === 0 ? (
-        <p className="text-sm text-zinc-500">Még nincs egy kiadás sem.</p>
+        <p className="text-sm text-muted">Még nincs egy kiadás sem.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {kiadasok.map((kiadas) => (
@@ -69,8 +69,9 @@ export async function KoltsegekPanel({
       <ElszamolasSection esemenyId={esemeny.id} koltsegek={koltsegek} />
 
       {canAdd ? (
-        <details className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-          <summary className="cursor-pointer text-sm font-medium">
+        <details className="group rounded-xl border border-line p-3">
+          <summary className={`${summaryClass} text-sm font-medium`}>
+            <SummaryChevron />
             Új kiadás
           </summary>
           <div className="mt-3">
@@ -92,7 +93,7 @@ export async function KoltsegekPanel({
           </div>
         </details>
       ) : (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           {locked
             ? "Az elszámolás elkészült, ezért a kiadások le vannak zárva."
             : esemeny.allapot === "egyeztetes"
@@ -132,15 +133,15 @@ function KiadasItem({
   }
 
   return (
-    <li className="flex flex-col gap-2 border-t border-zinc-200 pt-3 first:border-t-0 first:pt-0 dark:border-zinc-800">
+    <li className="flex flex-col gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
       <div className="flex items-start justify-between gap-4">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{kiadas.description}</span>
           <span
-            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+            className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
               tervezett
-                ? "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-                : "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200"
+                ? "bg-warning-soft text-warning-ink"
+                : "bg-success-soft text-success-ink"
             }`}
           >
             {tervezett ? "Tervezett" : "Kifizetve"}
@@ -151,7 +152,7 @@ function KiadasItem({
           {formatFt(kiadas.amount)}
         </span>
       </div>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         {tervezett ? "Fizeti" : "Fizette"}: {kiadas.payerName} ·{" "}
         {kiadas.egyenlo ? "egyenlően" : "egyedi összegekkel"}:{" "}
         {kiadas.reszek.map((r) => `${r.name} ${formatFt(r.amount)}`).join(", ")}
@@ -186,7 +187,7 @@ function KiadasItem({
               <button type="submit" className={secondaryButtonClass}>
                 Kifizetve ({formatFt(kiadas.amount)})
               </button>
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-muted">
                 Más összeghez nyisd meg a Szerkesztést, és add meg újra a
                 részeket.
               </span>
@@ -196,8 +197,9 @@ function KiadasItem({
       ) : null}
 
       {kiadas.canEdit ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-zinc-500">
+        <details className="group text-sm">
+          <summary className={`${summaryClass}`}>
+            <SummaryChevron />
             Szerkesztés
           </summary>
           <div className="mt-2 flex flex-col gap-3">
@@ -219,7 +221,7 @@ function KiadasItem({
             <form action={deleteKiadasAction.bind(null, esemenyId, kiadas.id)}>
               <button
                 type="submit"
-                className={`${secondaryButtonClass} text-red-700 dark:text-red-400`}
+                className={`${secondaryButtonClass} text-danger`}
               >
                 Törlés
               </button>
@@ -245,7 +247,7 @@ function Egyenlegek({ koltsegek }: { koltsegek: Koltsegek }) {
             Ki hogy áll (csak a kifizetett kiadások)
           </caption>
           <thead>
-            <tr className="text-left text-zinc-500">
+            <tr className="text-left text-muted">
               <th className="py-1 font-normal">Név</th>
               <th className="py-1 text-right font-normal">Fizetett</th>
               <th className="py-1 text-right font-normal">Része</th>
@@ -254,19 +256,16 @@ function Egyenlegek({ koltsegek }: { koltsegek: Koltsegek }) {
           </thead>
           <tbody>
             {egyenlegek.map((e) => (
-              <tr
-                key={e.felhasznaloId}
-                className="border-t border-zinc-200 dark:border-zinc-800"
-              >
+              <tr key={e.felhasznaloId} className="border-t border-line">
                 <td className="py-1">{e.name}</td>
                 <td className="py-1 text-right">{formatFt(e.fizetett)}</td>
                 <td className="py-1 text-right">{formatFt(e.resz)}</td>
                 <td
                   className={`py-1 text-right font-medium ${
                     e.netto > 0
-                      ? "text-green-700 dark:text-green-400"
+                      ? "text-success"
                       : e.netto < 0
-                        ? "text-red-700 dark:text-red-400"
+                        ? "text-danger"
                         : ""
                   }`}
                 >
@@ -278,7 +277,7 @@ function Egyenlegek({ koltsegek }: { koltsegek: Koltsegek }) {
         </table>
       ) : null}
       {planned.length > 0 ? (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+        <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning-ink">
           Még tervezett, nem számít bele:{" "}
           {planned
             .map(

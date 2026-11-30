@@ -19,14 +19,31 @@ export async function RaeresHeatmap({ csoportId }: { csoportId: string }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-xl font-semibold">Ráérés</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Ráérés</h2>
         <Link href="/raeres" className={`${linkClass} text-sm`}>
           Ráérésem kitöltése
         </Link>
       </div>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Hány tag ér rá az adott napon. Minél sötétebb, annál többen.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted">
+        <p>Hány tag ér rá az adott napon.</p>
+        <p className="flex items-center gap-1.5 text-xs">
+          <span>senki</span>
+          {[
+            "bg-heat-0",
+            "bg-heat-1",
+            "bg-heat-2",
+            "bg-heat-3",
+            "bg-heat-4",
+          ].map((shade) => (
+            <span
+              key={shade}
+              aria-hidden="true"
+              className={`size-3.5 rounded-[3px] ring-1 ring-line ring-inset ${shade}`}
+            />
+          ))}
+          <span>mindenki</span>
+        </p>
+      </div>
       <HeatmapMonths
         today={today}
         lastDay={lastDay}

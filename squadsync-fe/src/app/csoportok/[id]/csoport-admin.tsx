@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { EsemenyRef, SzervezoEsemeny } from "@/lib/backend";
-import { buttonClass, linkClass, secondaryButtonClass } from "@/lib/ui";
+import {
+  buttonClass,
+  dangerButtonClass,
+  inputClass,
+  linkClass,
+  secondaryButtonClass,
+} from "@/lib/ui";
 import {
   type CsoportActionState,
   leaveCsoportAction,
@@ -14,14 +20,11 @@ import {
 
 function ErrorText({ error }: { error?: string }) {
   return error ? (
-    <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+    <p role="alert" className="text-sm text-danger">
       {error}
     </p>
   ) : null;
 }
-
-const dangerButtonClass =
-  "rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-80";
 
 /** Admins rename the Csoport. */
 export function RenameForm({
@@ -38,7 +41,7 @@ export function RenameForm({
 
   return (
     <form action={action} className="flex flex-col gap-3">
-      <label htmlFor="csoport-name" className="font-medium">
+      <label htmlFor="csoport-name" className="text-sm font-semibold">
         Csoport neve
       </label>
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -49,7 +52,7 @@ export function RenameForm({
           maxLength={60}
           defaultValue={name}
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-transparent px-4 py-3 dark:border-zinc-700"
+          className={`${inputClass} sm:flex-1`}
         />
         <button type="submit" disabled={pending} className={buttonClass}>
           {pending ? "Mentés…" : "Átnevezés"}
@@ -130,7 +133,7 @@ export function TagControls({
       {!self && confirming && (
         <form
           action={removeAction}
-          className="flex flex-col gap-3 rounded-2xl border border-red-300 p-3 dark:border-red-900"
+          className="flex flex-col gap-3 rounded-2xl border border-danger-line p-3"
         >
           <span className="text-sm">Biztosan eltávolítod: {tagName}?</span>
           {szervezoEsemenyek.length > 0 && (
@@ -175,7 +178,7 @@ function SzervezoPickers({
 }) {
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="text-sm text-zinc-600 dark:text-zinc-400">
+      <legend className="text-sm text-muted">
         {tagName} az alábbi aktív események szervezője. Válassz új szervezőt
         azok közül, akik válaszoltak rá. Amire senki más nem válaszolt, az
         elmarad.
@@ -187,12 +190,12 @@ function SzervezoPickers({
               <Link href={`/esemenyek/${esemeny.id}`} className={linkClass}>
                 {esemeny.title}
               </Link>{" "}
-              <span className="text-zinc-500">
+              <span className="text-muted">
                 ({allapotText[esemeny.allapot]})
               </span>
             </div>
             {esemeny.utodok.length === 0 ? (
-              <p className="text-sm text-red-600 dark:text-red-400">
+              <p className="text-sm text-danger">
                 Ez az esemény elmarad, mert senki más nem válaszolt rá.
               </p>
             ) : (
@@ -201,7 +204,7 @@ function SzervezoPickers({
                 required
                 defaultValue=""
                 aria-label={`Új szervező: ${esemeny.title}`}
-                className="rounded-full border border-zinc-300 bg-transparent px-4 py-2 text-sm dark:border-zinc-700"
+                className={inputClass}
               >
                 <option value="" disabled>
                   Új szervező…
@@ -247,7 +250,7 @@ export function LeaveControl({
 
   if (blocking.length > 0) {
     return (
-      <div className="flex flex-col gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+      <div className="flex flex-col gap-2 rounded-2xl border border-warning-line bg-warning-soft p-4 text-sm text-warning-ink">
         <p className="font-medium">Még nem léphetsz ki a csoportból.</p>
         <p>
           Te vagy a szervezője az alábbi eseményeknek. Add át mindegyik

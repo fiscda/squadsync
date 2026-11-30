@@ -1,5 +1,6 @@
+import { Check } from "lucide-react";
 import { Suspense } from "react";
-import { cardClass } from "@/lib/ui";
+import { cardClass, hintClass, sectionTitleClass, toggleClass } from "@/lib/ui";
 import { setKiegeszitoAction } from "./actions";
 import type { KiegeszitoPanelProps } from "./panel-props";
 import { kiegeszitoRegistry } from "./registry";
@@ -19,16 +20,16 @@ export function KiegeszitokSection(props: KiegeszitoPanelProps) {
   }
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Kiegészítők</h2>
+      <h2 className={sectionTitleClass}>Kiegészítők</h2>
       {toggles.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className={hintClass}>
             Szervezőként kapcsold be, amire szükség van. Kikapcsoláskor semmi
             nem vész el, csak elrejtődik.
           </p>
           <ul className="flex flex-wrap gap-2">
             {toggles.map((k) => {
-              const entry = kiegeszitoRegistry[k.kind];
+              const { icon: Icon, label } = kiegeszitoRegistry[k.kind];
               return (
                 <li key={k.kind}>
                   <form
@@ -42,13 +43,14 @@ export function KiegeszitokSection(props: KiegeszitoPanelProps) {
                     <button
                       type="submit"
                       aria-pressed={k.enabled}
-                      className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-opacity hover:opacity-80 ${
-                        k.enabled
-                          ? "border-green-600 bg-green-600 text-white"
-                          : "border-zinc-300 dark:border-zinc-700"
-                      }`}
+                      className={toggleClass(k.enabled)}
                     >
-                      {entry.icon} {entry.label}: {k.enabled ? "be" : "ki"}
+                      <Icon aria-hidden="true" />
+                      {label}
+                      <span className="sr-only">
+                        : {k.enabled ? "be" : "ki"}
+                      </span>
+                      {k.enabled ? <Check aria-hidden="true" /> : null}
                     </button>
                   </form>
                 </li>
@@ -58,22 +60,26 @@ export function KiegeszitokSection(props: KiegeszitoPanelProps) {
         </div>
       ) : null}
       {enabled.map((k) => {
-        const { Panel, icon, label } = kiegeszitoRegistry[k.kind];
+        const { Panel, icon: Icon, label } = kiegeszitoRegistry[k.kind];
         if (Panel === null) {
           return null;
         }
         return (
           <section
             key={k.kind}
-            className={`${cardClass} flex flex-col gap-3`}
+            className={`${cardClass} flex flex-col gap-4 sm:p-5`}
             aria-label={label}
           >
-            <h3 className="text-lg font-semibold">
-              {icon} {label}
+            <h3 className="flex items-center gap-2.5 text-base font-semibold">
+              <span
+                aria-hidden="true"
+                className="grid size-8 place-items-center rounded-lg bg-accent-soft text-accent-ink [&_svg]:size-4"
+              >
+                <Icon />
+              </span>
+              {label}
             </h3>
-            <Suspense
-              fallback={<p className="text-sm text-zinc-500">Betöltés…</p>}
-            >
+            <Suspense fallback={<p className={hintClass}>Betöltés…</p>}>
               <Panel {...props} />
             </Suspense>
           </section>

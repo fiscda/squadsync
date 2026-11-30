@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { getEsemenyRaeres } from "@/lib/raeres";
 import { linkClass } from "@/lib/ui";
@@ -25,19 +26,15 @@ export async function IdopontRaeresLine({
   }
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <p className="text-zinc-600 dark:text-zinc-400">
-        🗓{" "}
+      <p className="inline-flex items-center gap-1.5 text-muted [&_svg]:size-3.5">
+        <CalendarDays aria-hidden="true" />
         {raeres.nincsRaeres
           ? "szabad aznap: –"
           : `${raeres.szabad}/${raeres.osszes} szabad aznap`}
       </p>
       {answerable && !raeres.nincsRaeres && raeres.sajat !== null ? (
         <p
-          className={
-            raeres.sajat === "szabad"
-              ? "text-green-700 dark:text-green-400"
-              : "text-red-700 dark:text-red-400"
-          }
+          className={raeres.sajat === "szabad" ? "text-success" : "text-danger"}
         >
           A Ráérésed szerint ezeken a napokon{" "}
           {raeres.sajat === "szabad" ? "szabad vagy" : "foglalt vagy"}.{" "}

@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getMyDiscordAccounts } from "@/lib/discord-link";
@@ -16,22 +17,25 @@ import {
 
 export default function FiokPage({ searchParams }: PageProps<"/fiok">) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-4 py-12">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-6 sm:px-8 sm:py-10">
       <div className="flex flex-col gap-2">
-        <Link href="/" className={`${linkClass} text-sm`}>
-          ← Főoldal
-        </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">Fiókom</h1>
-        <Link href="/raeres" className={`${linkClass} text-sm`}>
-          Ráérésem megadása →
+        <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-[1.75rem]">
+          Fiókom
+        </h1>
+        <Link
+          href="/raeres"
+          className={`${linkClass} inline-flex items-center gap-1 self-start text-sm [&_svg]:size-3.5`}
+        >
+          Ráérésem megadása
+          <ArrowRight aria-hidden="true" />
         </Link>
       </div>
-      <Suspense fallback={<p className="text-zinc-500">Betöltés…</p>}>
+      <Suspense fallback={<p className="text-muted">Betöltés…</p>}>
         {searchParams.then(({ kapcsolas }) => (
           <DiscordFiokok kapcsolas={first(kapcsolas)} />
         ))}
       </Suspense>
-      <Suspense fallback={<p className="text-zinc-500">Betöltés…</p>}>
+      <Suspense fallback={<p className="text-muted">Betöltés…</p>}>
         {searchParams.then(({ google }) => (
           <GoogleNaptarSection google={first(google)} />
         ))}
@@ -67,15 +71,9 @@ async function DiscordFiokok({ kapcsolas }: { kapcsolas?: string }) {
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Discord fiókjaim</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Discord fiókjaim</h2>
       {message && (
-        <output
-          className={
-            message.ok
-              ? "text-green-700 dark:text-green-400"
-              : "text-red-700 dark:text-red-400"
-          }
-        >
+        <output className={message.ok ? "text-success" : "text-danger"}>
           {message.text}
         </output>
       )}
@@ -89,7 +87,7 @@ async function DiscordFiokok({ kapcsolas }: { kapcsolas?: string }) {
               <span className="font-medium">
                 {account.name || "Discord fiók"}
               </span>
-              <span className="text-sm text-zinc-500">
+              <span className="text-sm text-muted">
                 {account.main
                   ? "Fő fiók: ezzel lépsz be a weboldalra"
                   : `Kapcsolva ${formatDate(account.createdAt)} óta`}
@@ -110,7 +108,7 @@ async function DiscordFiokok({ kapcsolas }: { kapcsolas?: string }) {
           </li>
         ))}
       </ul>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         A kapcsolt fiókjaidról is válaszolhatsz a botnak, és minden üzenetet
         mindegyikre megkapsz. A weboldalra csak a fő fiókoddal léphetsz be. A
         Discord oldalán a „Nem te vagy?” linkkel válthatsz át a másik fiókodra.
@@ -165,26 +163,20 @@ async function GoogleNaptarSection({ google }: { google?: string }) {
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Google Naptár</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Google Naptár</h2>
       {message && (
-        <output
-          className={
-            message.ok
-              ? "text-green-700 dark:text-green-400"
-              : "text-red-700 dark:text-red-400"
-          }
-        >
+        <output className={message.ok ? "text-success" : "text-danger"}>
           {message.text}
         </output>
       )}
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         A véglegesített eseményeid, amelyeken részt veszel, bekerülnek egy külön
         „Squad Sync” naptárba a Google fiókodban. Csak ezt az egy naptárat
         használjuk: a többi naptáradhoz nem férünk hozzá. Egy kattintással
         elrejtheted a Google Naptárban.
       </p>
       {naptar.state === "not_configured" && (
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted">
           A Google Naptár szinkron nincs beállítva ezen az oldalon. Szólj az
           oldal gazdájának.
         </p>
@@ -194,12 +186,12 @@ async function GoogleNaptarSection({ google }: { google?: string }) {
       {(naptar.state === "connected" || naptar.state === "broken") && (
         <div className={`${cardClass} flex flex-col gap-3`}>
           {naptar.state === "connected" ? (
-            <span className="font-medium text-green-700 dark:text-green-400">
+            <span className="font-medium text-success">
               Összekapcsolva
               {naptar.connectedAt && ` ${formatDate(naptar.connectedAt)} óta`}
             </span>
           ) : (
-            <span className="font-medium text-red-700 dark:text-red-400">
+            <span className="font-medium text-danger">
               A kapcsolat megszakadt, újra kell kapcsolni: a Google
               visszautasította a hozzáférést.
             </span>
@@ -212,7 +204,7 @@ async function GoogleNaptarSection({ google }: { google?: string }) {
               </button>
             </form>
           </div>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-muted">
             Leválasztáskor töröljük a „Squad Sync” naptárat a Google fiókodból,
             és nem szinkronizálunk tovább. Ha újra összekapcsolod, új naptárat
             hozunk létre. Ha leválasztás nélkül törlöd a naptárat, a következő

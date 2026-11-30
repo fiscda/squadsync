@@ -1,3 +1,4 @@
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -10,10 +11,14 @@ import {
 import { emlekeztetoLabel } from "@/lib/emlekezteto";
 import { requireFelhasznalo } from "@/lib/felhasznalo";
 import {
+  backLinkClass,
+  badgeClass,
   buttonClass,
   cardClass,
   formatDate,
   linkClass,
+  pageClass,
+  pageTitleClass,
   secondaryButtonClass,
 } from "@/lib/ui";
 import {
@@ -30,11 +35,12 @@ import { RaeresHeatmap } from "./raeres-heatmap";
 
 export default function CsoportPage({ params }: PageProps<"/csoportok/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-4 py-12">
-      <Link href="/csoportok" className={`${linkClass} text-sm`}>
-        ← Csoportjaim
+    <main className={pageClass}>
+      <Link href="/csoportok" className={backLinkClass}>
+        <ChevronLeft aria-hidden="true" />
+        Csoportjaim
       </Link>
-      <Suspense fallback={<p className="text-zinc-500">Betöltés…</p>}>
+      <Suspense fallback={<p className="text-muted">Betöltés…</p>}>
         {params.then(({ id }) => (
           <Csoport csoportId={id} />
         ))}
@@ -70,36 +76,43 @@ async function Csoport({ csoportId }: { csoportId: string }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {csoport.name}
-        </h1>
-        <p className="text-sm text-zinc-500">
+        <h1 className={pageTitleClass}>{csoport.name}</h1>
+        <p className="text-sm text-muted">
           Létrehozva: {formatDate(csoport.createdAt)}
         </p>
       </div>
 
-      {csoport.admin && (
-        <RenameForm csoportId={csoport.id} name={csoport.name} />
-      )}
-
       <EsemenySection csoportId={csoport.id} />
 
-      <Suspense fallback={<p className="text-zinc-500">Betöltés…</p>}>
+      <Suspense fallback={<p className="text-muted">Betöltés…</p>}>
         <RaeresHeatmap csoportId={csoport.id} />
       </Suspense>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Tagok ({csoport.tags.length})</h2>
-        <ul className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold tracking-tight">
+          Tagok ({csoport.tags.length})
+        </h2>
+        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-surface">
           {csoport.tags.map((tag) => (
             <li
               key={tag.felhasznaloId}
-              className={`${cardClass} flex flex-col gap-3`}
+              className="flex flex-col gap-3 px-4 py-3"
             >
               <div className="flex items-center justify-between gap-4">
-                <span className="font-medium">{tag.name}</span>
-                <span className="text-sm text-zinc-500">
-                  {tag.admin ? "Admin" : `Tag ${formatDate(tag.createdAt)} óta`}
+                <span className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-8 shrink-0 place-items-center rounded-full bg-subtle text-xs font-semibold text-muted"
+                  >
+                    {(tag.name.trim()[0] ?? "?").toLocaleUpperCase("hu-HU")}
+                  </span>
+                  <span className="truncate font-medium">{tag.name}</span>
+                  {tag.admin ? (
+                    <span className={badgeClass("accent")}>Admin</span>
+                  ) : null}
+                </span>
+                <span className="text-sm text-muted">
+                  {tag.admin ? "" : `Tag ${formatDate(tag.createdAt)} óta`}
                 </span>
               </div>
               {csoport.admin && (
@@ -118,6 +131,10 @@ async function Csoport({ csoportId }: { csoportId: string }) {
           ))}
         </ul>
       </section>
+
+      {csoport.admin && (
+        <RenameForm csoportId={csoport.id} name={csoport.name} />
+      )}
 
       <CsatornaSection csoport={csoport} />
 
@@ -142,11 +159,13 @@ function BeallitasokSection({
 }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-semibold">Saját beállításaim</h2>
+      <h2 className="text-lg font-semibold tracking-tight">
+        Saját beállításaim
+      </h2>
       <div
         className={`${cardClass} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           {csoport.muted
             ? "Elnémítottad: ebből a csoportból nem kapsz DM-et. A csatornaüzenetek ettől még megjelennek."
             : "Ha elnémítod, ebből a csoportból nem kapsz DM-et. A csatornaüzenetek ettől még megjelennek."}
@@ -169,8 +188,8 @@ function BeallitasokSection({
 function EmlekeztetoSection({ csoport }: { csoport: CsoportDetail }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-semibold">Emlékeztetők</h2>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <h2 className="text-lg font-semibold tracking-tight">Emlékeztetők</h2>
+      <p className="text-sm text-muted">
         A véglegesített események előtt DM-ben emlékeztetjük azokat, akik igent
         vagy talánt mondtak a végleges időpontra.
         {csoport.emlekeztetoPercek.length === 0
@@ -192,7 +211,7 @@ function CsatornaSection({ csoport }: { csoport: CsoportDetail }) {
   const { csatorna } = csoport;
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-semibold">Discord-csatorna</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Discord-csatorna</h2>
       {csatorna ? (
         <div
           className={`${cardClass} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}
@@ -203,7 +222,7 @@ function CsatornaSection({ csoport }: { csoport: CsoportDetail }) {
                 ? `#${csatorna.channelName}`
                 : `Csatorna azonosító: ${csatorna.channelId}`}
             </span>
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-muted">
               Összekapcsolva: {formatDate(csatorna.linkedAt)}
             </span>
           </div>
@@ -216,13 +235,13 @@ function CsatornaSection({ csoport }: { csoport: CsoportDetail }) {
           )}
         </div>
       ) : (
-        <p className="text-zinc-500">
+        <p className="text-muted">
           Nincs Discord-csatorna összekapcsolva, ezért minden értesítés
           üzenetben (DM) megy.
         </p>
       )}
       {csoport.admin && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           Csatornát a Discordban kapcsolhatsz: írd be a{" "}
           <code className="font-mono">/csatorna</code> parancsot abban a
           csatornában, ahová a bejelentéseket szeretnéd, és válaszd ki ezt a
@@ -244,13 +263,13 @@ async function MeghivoSection({ csoportId }: { csoportId: string }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-semibold">Meghívó linkek</h2>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <h2 className="text-lg font-semibold tracking-tight">Meghívó linkek</h2>
+      <p className="text-sm text-muted">
         Aki megnyitja a linket és belép, tagja lesz a csoportnak. A link nem jár
         le, amíg vissza nem vonod.
       </p>
       {meghivok.length === 0 ? (
-        <p className="text-zinc-500">Még nincs érvényes meghívó link.</p>
+        <p className="text-muted">Még nincs érvényes meghívó link.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {meghivok.map((meghivo) => (
@@ -267,7 +286,7 @@ async function MeghivoSection({ csoportId }: { csoportId: string }) {
                   </button>
                 </form>
               </div>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-muted">
                 Létrehozva: {formatDate(meghivo.createdAt)}
               </p>
             </li>

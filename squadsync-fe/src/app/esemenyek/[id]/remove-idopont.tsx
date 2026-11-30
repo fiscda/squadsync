@@ -27,7 +27,7 @@ export function RemoveIdopont({
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className={`${secondaryButtonClass} text-red-700 dark:text-red-400`}
+        className={`${secondaryButtonClass} text-danger`}
       >
         Törlés
       </button>
@@ -60,7 +60,7 @@ function SubmitButton({ hasAnswers }: { hasAnswers: boolean }) {
     <button
       type="submit"
       disabled={pending}
-      className={`${secondaryButtonClass} text-red-700 disabled:opacity-60 dark:text-red-400`}
+      className={`${secondaryButtonClass} text-danger disabled:opacity-60`}
     >
       {pending ? "Törlés…" : hasAnswers ? "Igen, törlöm" : "Törlés"}
     </button>

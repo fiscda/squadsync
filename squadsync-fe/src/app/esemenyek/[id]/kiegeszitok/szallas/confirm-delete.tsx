@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { secondaryButtonClass } from "@/lib/ui";
+import { dangerSecondaryButtonClass, secondaryButtonClass } from "@/lib/ui";
 
-const dangerClass = `${secondaryButtonClass} text-red-700 dark:text-red-400`;
+const dangerClass = dangerSecondaryButtonClass;
 
 /**
  * A delete button that asks once more inline before it submits. The action

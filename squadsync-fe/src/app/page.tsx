@@ -1,28 +1,47 @@
+import {
+  CalendarDays,
+  ChevronRight,
+  LogOut,
+  TriangleAlert,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { getMyCsoportok } from "@/lib/csoport";
 import { getCurrentFelhasznalo } from "@/lib/felhasznalo";
 import { loginErrorMessage } from "@/lib/login-error";
-import { buttonClass, linkClass, secondaryButtonClass } from "@/lib/ui";
+import {
+  alertClass,
+  buttonClass,
+  hintClass,
+  pageClass,
+  pageTitleClass,
+  secondaryButtonClass,
+  sectionTitleClass,
+} from "@/lib/ui";
 import { getVendegEsemenyek } from "@/lib/vendeg";
 import { retryFirstLogin, signInWithDiscord, signOut } from "./actions";
+import { CsoportList } from "./csoportok/csoport-list";
 import { allapotLabel } from "./esemenyek/format";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-8 px-4 py-16 text-center">
-      <h1 className="text-4xl font-semibold tracking-tight">Squad Sync</h1>
-      <Suspense>
-        {searchParams.then((params) => (
+    <Suspense
+      fallback={
+        <main className={pageClass}>
+          <p className="text-muted">Betöltés…</p>
+        </main>
+      }
+    >
+      <Greeting
+        loginError={searchParams.then((params) => (
           <LoginError
             error={first(params.error)}
             description={first(params.error_description)}
           />
         ))}
-      </Suspense>
-      <Suspense fallback={<p className="text-zinc-500">Betöltés…</p>}>
-        <Greeting />
-      </Suspense>
-    </main>
+      />
+    </Suspense>
   );
 }
 
@@ -44,44 +63,67 @@ async function LoginError({
     return null;
   }
   return (
-    <p role="alert" className="text-lg text-red-700 dark:text-red-400">
-      {message}
+    <p role="alert" className={`${alertClass("danger")} text-left`}>
+      <TriangleAlert aria-hidden="true" />
+      <span>{message}</span>
     </p>
   );
 }
 
+/** The centred panel a logged-out (or not yet created) visitor sees. */
+function Welcome({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="flex flex-1 items-center justify-center px-4 py-16">
+      <div className="flex w-full max-w-sm flex-col items-center gap-6 text-center">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl font-semibold tracking-tight">Squad Sync</h1>
+          <p className="text-muted">
+            Időpontok és szervezés a baráti csoportodnak.
+          </p>
+        </div>
+        {children}
+      </div>
+    </main>
+  );
+}
+
 // Reads the session, so it streams in behind the Suspense boundary.
-async function Greeting() {
+async function Greeting({
+  loginError,
+}: {
+  loginError: Promise<React.JSX.Element>;
+}) {
   // Errors (e.g. Go is down) are shown by error.tsx.
   const current = await getCurrentFelhasznalo();
 
   if (current.status === "anonymous") {
     return (
-      <div className="flex flex-col items-center gap-4">
-        <p className="text-lg text-zinc-600 dark:text-zinc-400">
-          Lépj be a Discord-fiókoddal, hogy lásd a csoportjaidat.
-        </p>
-        <form action={signInWithDiscord}>
-          <button type="submit" className={buttonClass}>
-            Belépés Discorddal
-          </button>
-        </form>
-      </div>
+      <Welcome>
+        <Suspense>{loginError}</Suspense>
+        <div className="flex w-full flex-col items-center gap-4 rounded-xl border border-line bg-surface p-6 shadow-raised">
+          <p>Lépj be a Discord-fiókoddal, hogy lásd a csoportjaidat.</p>
+          <form action={signInWithDiscord} className="w-full">
+            <button type="submit" className={`${buttonClass} w-full`}>
+              Belépés Discorddal
+            </button>
+          </form>
+        </div>
+      </Welcome>
     );
   }
 
   if (current.status === "missing") {
     return (
-      <div className="flex flex-col items-center gap-4">
-        <p className="text-lg">
-          Beléptél, de a profilodat még nem sikerült létrehozni.
-        </p>
-        <form action={retryFirstLogin}>
-          <button type="submit" className={buttonClass}>
-            Újrapróbálom
-          </button>
-        </form>
-      </div>
+      <Welcome>
+        <div className="flex w-full flex-col items-center gap-4 rounded-xl border border-line bg-surface p-6 shadow-raised">
+          <p>Beléptél, de a profilodat még nem sikerült létrehozni.</p>
+          <form action={retryFirstLogin} className="w-full">
+            <button type="submit" className={`${buttonClass} w-full`}>
+              Újrapróbálom
+            </button>
+          </form>
+        </div>
+      </Welcome>
     );
   }
 
@@ -90,29 +132,54 @@ async function Greeting() {
     dateStyle: "long",
     timeZone: "Europe/Budapest",
   }).format(new Date(felhasznalo.createdAt));
+  const csoportok = await getMyCsoportok();
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <p className="text-2xl">Szia, {felhasznalo.name}!</p>
-      <p className="text-zinc-600 dark:text-zinc-400">
-        {since} óta használod a Squad Syncet.
-      </p>
-      <Link href="/csoportok" className={buttonClass}>
-        Csoportjaim
-      </Link>
+    <main className={pageClass}>
+      <div className="flex flex-col gap-1">
+        <h1 className={pageTitleClass}>Szia, {felhasznalo.name}!</h1>
+        <p className={hintClass}>{since} óta használod a Squad Syncet.</p>
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className={sectionTitleClass}>Csoportjaim</h2>
+          <Link
+            href="/csoportok"
+            className="text-sm font-medium text-accent hover:underline"
+          >
+            Összes
+          </Link>
+        </div>
+        {csoportok.length === 0 ? (
+          <p className={hintClass}>
+            Még egyetlen csoportnak sem vagy tagja. Hozz létre egyet, vagy kérj
+            meghívó linket egy barátodtól.
+          </p>
+        ) : (
+          <CsoportList csoportok={csoportok} />
+        )}
+      </section>
+
       <VendegEsemenyek />
-      <Link href="/raeres" className={secondaryButtonClass}>
-        Ráérésem
-      </Link>
-      <Link href="/fiok" className={secondaryButtonClass}>
-        Fiókom
-      </Link>
-      <form action={signOut}>
-        <button type="submit" className={buttonClass}>
-          Kilépés
-        </button>
-      </form>
-    </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Link href="/raeres" className={secondaryButtonClass}>
+          <CalendarDays aria-hidden="true" />
+          Ráérésem
+        </Link>
+        <Link href="/fiok" className={secondaryButtonClass}>
+          <UserRound aria-hidden="true" />
+          Fiókom
+        </Link>
+        <form action={signOut}>
+          <button type="submit" className={secondaryButtonClass}>
+            <LogOut aria-hidden="true" />
+            Kilépés
+          </button>
+        </form>
+      </div>
+    </main>
   );
 }
 
@@ -126,17 +193,26 @@ async function VendegEsemenyek() {
     return null;
   }
   return (
-    <section className="flex flex-col items-center gap-2">
-      <h2 className="text-lg font-semibold">Vendégként</h2>
-      <ul className="flex flex-col gap-1">
+    <section className="flex flex-col gap-3">
+      <h2 className={sectionTitleClass}>Vendégként</h2>
+      <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
         {esemenyek.map((e) => (
           <li key={e.id}>
-            <Link href={`/esemenyek/${e.id}`} className={linkClass}>
-              {e.title}
-            </Link>{" "}
-            <span className="text-sm text-zinc-500">
-              ({allapotLabel[e.allapot]})
-            </span>
+            <Link
+              href={`/esemenyek/${e.id}`}
+              className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-subtle"
+            >
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {e.title}
+              </span>
+              <span className="text-sm text-muted">
+                {allapotLabel[e.allapot]}
+              </span>
+              <ChevronRight
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted"
+              />
+            </Link>
           </li>
         ))}
       </ul>

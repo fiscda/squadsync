@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { RaeresAllapot } from "@/lib/backend";
 import {
@@ -143,7 +144,7 @@ export function RaeresCalendar({
       className={`flex flex-col gap-6 ${mode === "tartomany" ? "pb-40" : ""}`}
     >
       <div className="flex flex-col gap-3">
-        <fieldset className="flex gap-2">
+        <fieldset className="inline-flex self-start rounded-lg border border-line bg-subtle p-0.5">
           <legend className="sr-only">Jelölés módja</legend>
           {(
             [
@@ -156,28 +157,32 @@ export function RaeresCalendar({
               type="button"
               aria-pressed={mode === value}
               onClick={() => chooseMode(value)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium ${
+              className={`h-8 rounded-md px-3.5 text-sm font-medium transition-colors ${
                 mode === value
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-zinc-300 dark:border-zinc-700"
+                  ? "bg-surface text-foreground shadow-xs ring-1 ring-line"
+                  : "text-muted hover:text-foreground"
               }`}
             >
               {label}
             </button>
           ))}
         </fieldset>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           {mode === "egy-nap"
             ? "Koppints egy napra: nincs megjelölve, szabad, foglalt, majd újra nincs megjelölve."
             : "Koppints a tartomány első, majd utolsó napjára, aztán válaszd ki, mire állítod az egészet."}
         </p>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <li className="flex items-center gap-2">
-            <span className={`${swatchClass} ${dayClass.szabad}`}>✓</span>
+            <span className={`${swatchClass} ${dayClass.szabad}`}>
+              <Check aria-hidden="true" className="size-3.5" />
+            </span>
             szabad
           </li>
           <li className="flex items-center gap-2">
-            <span className={`${swatchClass} ${dayClass.foglalt}`}>✕</span>
+            <span className={`${swatchClass} ${dayClass.foglalt}`}>
+              <X aria-hidden="true" className="size-3.5" />
+            </span>
             foglalt
           </li>
           <li className="flex items-center gap-2">
@@ -186,9 +191,9 @@ export function RaeresCalendar({
           </li>
         </ul>
         <output className="block min-h-5 text-sm">
-          {pending ? <span className="text-zinc-500">Mentés…</span> : null}
+          {pending ? <span className="text-muted">Mentés…</span> : null}
           {error ? (
-            <span role="alert" className="text-red-600 dark:text-red-400">
+            <span role="alert" className="text-danger">
               {error}
             </span>
           ) : null}
@@ -210,7 +215,7 @@ export function RaeresCalendar({
       </div>
 
       {mode === "tartomany" ? (
-        <div className="sticky bottom-4 flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-background p-4 shadow-lg dark:border-zinc-800">
+        <div className="sticky bottom-4 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-lg">
           <p className="text-sm">
             {!selection
               ? "Válaszd ki a tartomány első napját."
@@ -262,9 +267,9 @@ const swatchClass =
   "inline-flex size-6 items-center justify-center rounded-md text-xs";
 
 const dayClass: Record<RaeresAllapot | "ismeretlen", string> = {
-  szabad: "bg-green-700 text-white",
-  foglalt: "bg-red-600 text-white",
-  ismeretlen: "bg-zinc-100 dark:bg-zinc-900",
+  szabad: "bg-success-solid text-white",
+  foglalt: "bg-danger-solid text-white",
+  ismeretlen: "bg-subtle",
 };
 
 function Month({
@@ -292,7 +297,7 @@ function Month({
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-lg font-semibold capitalize">{formatMonth(month)}</h2>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-zinc-500">
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
         {weekdayHeads.map((head) => (
           <span key={head}>{head}</span>
         ))}
@@ -314,13 +319,17 @@ function Month({
               onClick={() => onTap(day)}
               aria-label={`${formatDay(day)}: ${allapotLabel[allapot ?? "ismeretlen"]}`}
               aria-pressed={selected || undefined}
-              className={`flex aspect-square touch-manipulation select-none flex-col items-center justify-center rounded-lg text-sm leading-none ${dayClass[allapot ?? "ismeretlen"]} ${
-                day === today ? "font-bold underline" : ""
-              } ${selected ? "ring-2 ring-blue-500 ring-offset-1" : ""}`}
+              className={`flex aspect-square touch-manipulation select-none flex-col items-center justify-center rounded-lg text-sm leading-none tabular transition-colors ${dayClass[allapot ?? "ismeretlen"]} ${
+                day === today ? "font-bold underline underline-offset-2" : ""
+              } ${selected ? "ring-2 ring-accent ring-offset-2 ring-offset-background" : ""}`}
             >
               <span>{Number(day.slice(8))}</span>
-              <span className="mt-0.5 h-3 text-[10px]" aria-hidden="true">
-                {allapot === "szabad" ? "✓" : allapot === "foglalt" ? "✕" : ""}
+              <span className="mt-0.5 h-3" aria-hidden="true">
+                {allapot === "szabad" ? (
+                  <Check className="size-3" />
+                ) : allapot === "foglalt" ? (
+                  <X className="size-3" />
+                ) : null}
               </span>
             </button>
           );

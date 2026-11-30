@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { secondaryButtonClass } from "@/lib/ui";
+import { dangerButtonClass, secondaryButtonClass } from "@/lib/ui";
 import { cancelEsemenyAction } from "../actions";
 
 /**
@@ -17,7 +17,7 @@ export function CancelEsemeny({ esemenyId }: { esemenyId: string }) {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className={`${secondaryButtonClass} text-red-700 dark:text-red-400`}
+        className={`${secondaryButtonClass} text-danger`}
       >
         Lemondás
       </button>
@@ -26,7 +26,7 @@ export function CancelEsemeny({ esemenyId }: { esemenyId: string }) {
   return (
     <form
       action={cancelEsemenyAction.bind(null, esemenyId)}
-      className="flex flex-col gap-2 rounded-2xl border border-red-300 p-3 dark:border-red-900"
+      className="flex flex-col gap-2 rounded-2xl border border-danger-line p-3"
     >
       <p className="text-sm">
         Biztosan lemondod? Az esemény elmarad, ezt nem lehet visszavonni, és
@@ -49,11 +49,7 @@ export function CancelEsemeny({ esemenyId }: { esemenyId: string }) {
 function ConfirmButton() {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-80 disabled:opacity-60"
-    >
+    <button type="submit" disabled={pending} className={dangerButtonClass}>
       {pending ? "Lemondás…" : "Igen, lemondom"}
     </button>
   );

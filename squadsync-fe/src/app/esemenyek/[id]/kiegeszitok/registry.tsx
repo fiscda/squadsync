@@ -1,3 +1,11 @@
+import {
+  Backpack,
+  BedDouble,
+  Car,
+  type LucideIcon,
+  ReceiptText,
+  Utensils,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import type { KiegeszitoKind } from "@/lib/backend";
 import { AutokPanel } from "./autok/panel";
@@ -22,7 +30,7 @@ export const kiegeszitoRegistry: Record<
   KiegeszitoKind,
   {
     label: string;
-    icon: string;
+    icon: LucideIcon;
     Panel:
       | ((props: KiegeszitoPanelProps) => ReactNode | Promise<ReactNode>)
       | null;
@@ -31,7 +39,7 @@ export const kiegeszitoRegistry: Record<
 > = {
   koltsegek: {
     label: "Költségek",
-    icon: "🧾",
+    icon: ReceiptText,
     Panel: KoltsegekPanel,
     hibak: {
       koltsegek_closed:
@@ -61,7 +69,7 @@ export const kiegeszitoRegistry: Record<
   },
   autok: {
     label: "Autók",
-    icon: "🚗",
+    icon: Car,
     Panel: AutokPanel,
     hibak: {
       autok_full: "Ebben az autóban már nincs szabad hely.",
@@ -78,7 +86,7 @@ export const kiegeszitoRegistry: Record<
   },
   szallas: {
     label: "Szállás",
-    icon: "🛏",
+    icon: BedDouble,
     Panel: SzallasPanel,
     hibak: {
       szallas_agy_full: "Ebben az ágyban már nincs szabad hely.",
@@ -90,7 +98,7 @@ export const kiegeszitoRegistry: Record<
   },
   felszereles: {
     label: "Felszerelés",
-    icon: "🎒",
+    icon: Backpack,
     Panel: FelszerelesPanel,
     hibak: {
       felszereles_too_much:
@@ -103,7 +111,7 @@ export const kiegeszitoRegistry: Record<
   },
   kaja: {
     label: "Kaja",
-    icon: "🍲",
+    icon: Utensils,
     Panel: KajaPanel,
     hibak: {
       kaja_limit:

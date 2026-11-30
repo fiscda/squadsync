@@ -9,7 +9,7 @@ import { joinAction, signInForMeghivo } from "../actions";
 export default function MeghivoPage({ params }: PageProps<"/meghivo/[token]">) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 px-4 py-16 text-center">
-      <Suspense fallback={<p className="text-zinc-500">Betöltés…</p>}>
+      <Suspense fallback={<p className="text-muted">Betöltés…</p>}>
         {params.then(({ token }) => (
           <Meghivo token={token} />
         ))}
@@ -50,14 +50,16 @@ async function Meghivo({ token }: { token: string }) {
 
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">Meghívót kaptál</h1>
-      <p className="text-lg text-zinc-600 dark:text-zinc-400">
+      <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-[1.75rem]">
+        Meghívót kaptál
+      </h1>
+      <p className="text-lg text-muted">
         A(z) <strong className="text-foreground">{csoport.name}</strong>{" "}
         csoportba hívtak meg.
       </p>
       {current.status === "anonymous" ? (
         <form action={signInForMeghivo.bind(null, token)}>
-          <p className="mb-4 text-zinc-600 dark:text-zinc-400">
+          <p className="mb-4 text-muted">
             Lépj be a Discord-fiókoddal, és azonnal tag leszel.
           </p>
           <button type="submit" className={buttonClass}>

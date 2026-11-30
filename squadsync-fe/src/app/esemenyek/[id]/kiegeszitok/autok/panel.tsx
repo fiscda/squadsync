@@ -1,3 +1,5 @@
+import { Fuel } from "lucide-react";
+import { SummaryChevron } from "@/components/summary-chevron";
 import type { Resztvevo } from "@/lib/backend";
 import {
   type AutoAllas,
@@ -5,7 +7,12 @@ import {
   getAutok,
   type Szemely,
 } from "@/lib/kiegeszito/autok";
-import { secondaryButtonClass } from "@/lib/ui";
+import {
+  dangerSecondaryButtonClass,
+  inputSmClass as inputClass,
+  secondaryButtonClass,
+  summaryClass,
+} from "@/lib/ui";
 import {
   type KiegeszitoPanelProps,
   sajatVendegResztvevok,
@@ -24,10 +31,7 @@ import {
 } from "./actions";
 import { VendegUlesek } from "./vendeg-ulesek";
 
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
-
-const dangerClass = `${secondaryButtonClass} text-red-700 dark:text-red-400`;
+const dangerClass = dangerSecondaryButtonClass;
 
 function nameOf(s: Szemely): string {
   return s.name === "" ? "Vendég" : s.name;
@@ -79,17 +83,17 @@ export async function AutokPanel({
         veglegesitve={veglegesitve}
       />
       {anySetup ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           {helyNelkul.length > 0
-            ? `🚗 ${helyNelkul.length} főnek nincs helye: ${helyNelkul
+            ? `${helyNelkul.length} főnek nincs helye: ${helyNelkul
                 .map(nameOf)
                 .join(", ")}`
             : esemeny.allapot === "veglegesitve"
-              ? "🚗 Mindenkinek van helye. ✓"
-              : "🚗 A helyek a véglegesítés után számítanak."}
+              ? "Mindenkinek van helye. ✓"
+              : "A helyek a véglegesítés után számítanak."}
         </p>
       ) : (
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted">
           Még nincs autó.
           {esemeny.allapot === "veglegesitve"
             ? ""
@@ -226,22 +230,22 @@ function Autoigeny({
   const igen = autovalaszok.filter((v) => v.hoz).map((v) => v.name);
   const nem = autovalaszok.filter((v) => !v.hoz).map((v) => v.name);
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+    <div className="flex flex-col gap-2 rounded-lg border border-line p-3 text-sm">
       {autoigeny > 0 ? (
         <p>
-          🚗 {autoigeny} autó kell, eddig {vallalok} vállalta
+          {autoigeny} autó kell, eddig {vallalok} vállalta
           {vallalok >= autoigeny ? ". ✓" : "."}
           {veglegesitve ? "" : " A véglegesítéskor szólunk a résztvevőknek."}
         </p>
       ) : (
-        <p className="text-zinc-500">
+        <p className="text-muted">
           Add meg, hány autó kell: a résztvevők Discordon jelezhetik, ha tudnak
           hozni.
         </p>
       )}
       {igen.length > 0 ? <p>Hoz autót: {igen.join(", ")}</p> : null}
       {nem.length > 0 ? (
-        <p className="text-zinc-500">Nem tud hozni: {nem.join(", ")}</p>
+        <p className="text-muted">Nem tud hozni: {nem.join(", ")}</p>
       ) : null}
       {canAnswer && autoigeny > 0 ? (
         <div className="flex flex-wrap gap-2">
@@ -355,16 +359,16 @@ function AutoItem({
   } | null;
 }) {
   return (
-    <li className="flex flex-col gap-2 border-t border-zinc-200 pt-3 first:border-t-0 first:pt-0 dark:border-zinc-800">
+    <li className="flex flex-col gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
       <div className="flex items-start justify-between gap-4">
         <span className="font-medium">{auto.soforName} autója</span>
-        <span className="shrink-0 text-sm text-zinc-600 dark:text-zinc-400">
+        <span className="shrink-0 text-sm text-muted">
           {auto.utasok.length}/{auto.seats} hely foglalt
           {auto.szabad === 0 ? " ✓" : ""}
         </span>
       </div>
       {auto.note !== "" ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{auto.note}</p>
+        <p className="text-sm text-muted">{auto.note}</p>
       ) : null}
 
       {auto.utasok.length > 0 ? (
@@ -422,8 +426,9 @@ function AutoItem({
       ) : null}
 
       {auto.canEdit || auto.canDelete ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-zinc-500">
+        <details className="group text-sm">
+          <summary className={`${summaryClass}`}>
+            <SummaryChevron />
             {auto.canEdit ? "Szerkesztés" : "Törlés"}
           </summary>
           <div className="mt-2 flex flex-wrap items-end gap-2">
@@ -489,8 +494,12 @@ function UzemanyagForm({
     ? auto.soforId
     : felhasznaloId;
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-zinc-500">⛽ Üzemanyag</summary>
+    <details className="group text-sm">
+      <summary className={`${summaryClass} [&_svg]:size-3.5`}>
+        <SummaryChevron />
+        <Fuel aria-hidden="true" />
+        Üzemanyag
+      </summary>
       {koltsegekOn ? (
         <form
           action={addUzemanyagAction.bind(null, esemenyId, auto.id)}
@@ -552,7 +561,7 @@ function UzemanyagForm({
           </div>
         </form>
       ) : (
-        <p className="mt-2 text-zinc-600 dark:text-zinc-400">
+        <p className="mt-2 text-muted">
           Az üzemanyag rögzítéséhez a Költségek kiegészítő kell. Kérd meg a
           szervezőt, hogy kapcsolja be.
         </p>

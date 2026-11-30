@@ -1,14 +1,11 @@
 import type { Resztvevo } from "@/lib/backend";
 import type { Autok } from "@/lib/kiegeszito/autok";
-import { secondaryButtonClass } from "@/lib/ui";
+import { inputSmClass as inputClass, secondaryButtonClass } from "@/lib/ui";
 import {
   claimUlesForVendegAction,
   releaseUlesForVendegAction,
   setSajatUtonForVendegAction,
 } from "./actions";
-
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
 
 /** The viewer seats their name-only Vendégek, or marks them saját úton. */
 export function VendegUlesek({

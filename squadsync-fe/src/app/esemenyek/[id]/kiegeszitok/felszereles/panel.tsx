@@ -1,6 +1,11 @@
+import { SummaryChevron } from "@/components/summary-chevron";
 import type { Resztvevo } from "@/lib/backend";
 import { getFelszereles, type TetelAllas } from "@/lib/kiegeszito/felszereles";
-import { secondaryButtonClass } from "@/lib/ui";
+import {
+  inputSmClass as inputClass,
+  secondaryButtonClass,
+  summaryClass,
+} from "@/lib/ui";
 import {
   type KiegeszitoPanelProps,
   sajatVendegResztvevok,
@@ -11,9 +16,6 @@ import {
   setVallalasAction,
   updateTetelAction,
 } from "./actions";
-
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
 
 /** Felszerelés: the Tételek to bring, their claims and what is missing. */
 export async function FelszerelesPanel({
@@ -31,17 +33,17 @@ export async function FelszerelesPanel({
   return (
     <div className="flex flex-col gap-4">
       {emlekezteto.length > 0 ? (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+        <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning-ink">
           Ne felejtsd el magaddal hozni: {emlekezteto.join(", ")}
         </p>
       ) : null}
 
       {tetelek.length === 0 ? (
-        <p className="text-sm text-zinc-500">Még nincs egy tétel sem.</p>
+        <p className="text-sm text-muted">Még nincs egy tétel sem.</p>
       ) : (
         <>
           {claimable ? (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="text-sm text-muted">
               {hianyzik > 0
                 ? `Még ${hianyzik} db hiányzik.`
                 : "Minden megvan. ✓"}
@@ -119,10 +121,10 @@ function TetelItem({
 }) {
   const maxClaim = tetel.hianyzik + tetel.sajat;
   return (
-    <li className="flex flex-col gap-2 border-t border-zinc-200 pt-3 first:border-t-0 first:pt-0 dark:border-zinc-800">
+    <li className="flex flex-col gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
       <div className="flex items-start justify-between gap-4">
         <span className="font-medium">{tetel.name}</span>
-        <span className="shrink-0 text-sm text-zinc-600 dark:text-zinc-400">
+        <span className="shrink-0 text-sm text-muted">
           {tetel.mindenkiHozza
             ? "Mindenki hozza"
             : `${tetel.vallalt}/${tetel.quantity} megvan${
@@ -184,7 +186,7 @@ function TetelItem({
                 key={v.vendegId}
                 className="flex flex-wrap items-center gap-2 text-sm"
               >
-                <span className="text-zinc-500">{v.name} nevében:</span>
+                <span className="text-muted">{v.name} nevében:</span>
                 <form
                   action={setVallalasAction.bind(null, esemenyId, tetel.id)}
                   className="flex items-center gap-2"
@@ -219,8 +221,9 @@ function TetelItem({
           })}
 
       {tetel.canEdit ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-zinc-500">
+        <details className="group text-sm">
+          <summary className={`${summaryClass}`}>
+            <SummaryChevron />
             Szerkesztés
           </summary>
           <div className="mt-2 flex flex-wrap items-end gap-2">
@@ -260,7 +263,7 @@ function TetelItem({
             <form action={deleteTetelAction.bind(null, esemenyId, tetel.id)}>
               <button
                 type="submit"
-                className={`${secondaryButtonClass} text-red-700 dark:text-red-400`}
+                className={`${secondaryButtonClass} text-danger`}
               >
                 Törlés
               </button>

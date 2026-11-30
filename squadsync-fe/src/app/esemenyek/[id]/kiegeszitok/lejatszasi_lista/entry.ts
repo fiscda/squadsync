@@ -1,9 +1,10 @@
+import { ListMusic } from "lucide-react";
 import { LejatszasiListaPanel } from "./panel";
 
 /** Lejátszási lista's entry in kiegeszitok/registry.tsx. */
 export const lejatszasiListaEntry = {
   label: "Lejátszási lista",
-  icon: "🎵",
+  icon: ListMusic,
   Panel: LejatszasiListaPanel,
   hibak: {
     lejatszasi_lista_nincs_beallitva:

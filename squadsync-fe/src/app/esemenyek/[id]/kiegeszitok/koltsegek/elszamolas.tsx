@@ -1,9 +1,15 @@
+import { SummaryChevron } from "@/components/summary-chevron";
 import type {
   ElszamolasSzemely,
   Koltsegek,
   Utalas,
 } from "@/lib/kiegeszito/koltsegek";
-import { buttonClass, formatDate, secondaryButtonClass } from "@/lib/ui";
+import {
+  buttonClass,
+  formatDate,
+  secondaryButtonClass,
+  summaryClass,
+} from "@/lib/ui";
 import {
   closeElszamolasAction,
   confirmKiadasokAction,
@@ -13,8 +19,7 @@ import {
 } from "./actions";
 import { formatFt } from "./ft";
 
-const warningClass =
-  "rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200";
+const warningClass = "rounded-xl bg-warning-soft p-3 text-sm text-warning-ink";
 
 function nameList(list: ElszamolasSzemely[]): string {
   return list.map((p) => (p.name === "" ? "Vendég" : p.name)).join(", ");
@@ -44,14 +49,14 @@ export function ElszamolasSection({
   return (
     <section
       aria-labelledby="elszamolas-cim"
-      className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800"
+      className="flex flex-col gap-3 rounded-xl border border-line p-3"
     >
       <h3 id="elszamolas-cim" className="font-medium">
         Elszámolás
       </h3>
 
       {e.allapot === "lezajlas_elott" ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           Az elszámolás az esemény lezajlása után nyílik meg. Akkor mindenki
           jelzi, hogy rögzítette a kiadásait, és kiszámoljuk, ki kinek mennyit
           utaljon.
@@ -60,7 +65,7 @@ export function ElszamolasSection({
 
       {e.allapot === "megerosites" ? (
         <>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-muted">
             Ha mindenki jelezte, hogy rögzítette a kiadásait, az elszámolás
             magától elkészül.
           </p>
@@ -116,8 +121,9 @@ export function ElszamolasSection({
           ) : null}
 
           {e.canClose ? (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-zinc-500">
+            <details className="group text-sm">
+              <summary className={`${summaryClass}`}>
+                <SummaryChevron />
                 Lezárás most, a hiányzók nélkül
               </summary>
               <form
@@ -150,7 +156,7 @@ export function ElszamolasSection({
 
       {e.allapot === "kiszamolva" || e.allapot === "elszamolva" ? (
         <>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-muted">
             Elkészült
             {e.kiszamolvaAt ? ` ${formatDate(e.kiszamolvaAt)}` : ""}
             {e.lezartaName !== ""
@@ -174,7 +180,7 @@ export function ElszamolasSection({
                   <UtalasItem key={u.id} esemenyId={esemenyId} utalas={u} />
                 ))}
               </ul>
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-muted">
                 Összesen{" "}
                 {formatFt(e.utalasok.reduce((s, u) => s + u.amount, 0))}{" "}
                 {e.utalasok.length} utalásban ·{" "}
@@ -183,8 +189,9 @@ export function ElszamolasSection({
             </>
           )}
           {e.canReopen ? (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-zinc-500">
+            <details className="group text-sm">
+              <summary className={`${summaryClass}`}>
+                <SummaryChevron />
                 Újranyitás
               </summary>
               <form
@@ -226,7 +233,7 @@ function UtalasItem({
         <span className="font-medium">{utalas.toName}</span>:{" "}
         {formatFt(utalas.amount)}
         {megvolt ? (
-          <span className="ml-2 text-green-700 dark:text-green-400">
+          <span className="ml-2 text-success">
             megvolt ✓
             {utalas.megvoltByName !== "" ? ` (${utalas.megvoltByName})` : ""}
           </span>

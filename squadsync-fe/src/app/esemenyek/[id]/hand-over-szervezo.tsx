@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { secondaryButtonClass } from "@/lib/ui";
+import { dangerButtonClass, inputClass, secondaryButtonClass } from "@/lib/ui";
 import { handOverSzervezoAction } from "../actions";
 
 type Utod = { felhasznaloId: string; name: string };
@@ -40,7 +40,7 @@ export function HandOverSzervezo({
   if (utodok.length === 0) {
     return (
       <div className="flex flex-col gap-2 text-sm">
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-muted">
           A szervezést csak olyan tagnak adhatod át, aki válaszolt az eseményre,
           de rajtad kívül még senki nem válaszolt. Ha nem szervezed tovább,
           mondd le az eseményt.
@@ -61,12 +61,12 @@ export function HandOverSzervezo({
   return (
     <form
       action={handOverSzervezoAction.bind(null, esemenyId)}
-      className="flex flex-col gap-2 rounded-2xl border border-zinc-300 p-3 dark:border-zinc-700"
+      className="flex flex-col gap-2 rounded-2xl border border-line-strong p-3"
     >
       <label htmlFor="uj-szervezo" className="text-sm font-medium">
         Szervezés átadása
       </label>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         Csak olyan tagnak adhatod át, aki válaszolt az eseményre. Nem kell
         elfogadnia: azonnal ő lesz a szervező, és DM-ben értesítjük.
       </p>
@@ -79,7 +79,7 @@ export function HandOverSzervezo({
           setSelected(e.target.value);
           setConfirming(false);
         }}
-        className="rounded-full border border-zinc-300 bg-transparent px-4 py-2 text-sm dark:border-zinc-700"
+        className={inputClass}
       >
         <option value="" disabled>
           Válassz tagot…
@@ -136,11 +136,7 @@ export function HandOverSzervezo({
 function ConfirmButton() {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-80 disabled:opacity-60"
-    >
+    <button type="submit" disabled={pending} className={dangerButtonClass}>
       {pending ? "Átadás…" : "Igen, átadom"}
     </button>
   );

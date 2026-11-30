@@ -2,11 +2,8 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { secondaryButtonClass } from "@/lib/ui";
+import { inputSmClass as inputClass, secondaryButtonClass } from "@/lib/ui";
 import { formatFt } from "./ft";
-
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
 
 /**
  * Someone who can be in the split: id is their Felhasználó id, or
@@ -186,13 +183,7 @@ export function KiadasForm({
           ))}
         </ul>
         {egyedi ? (
-          <p
-            className={
-              sumOk
-                ? "text-zinc-600 dark:text-zinc-400"
-                : "text-red-700 dark:text-red-400"
-            }
-          >
+          <p className={sumOk ? "text-muted" : "text-danger"}>
             Összesen {formatFt(sum)}
             {Number.isInteger(total) && total > 0
               ? ` / ${formatFt(total)}`
@@ -203,9 +194,7 @@ export function KiadasForm({
           </p>
         ) : null}
         {checked.size === 0 ? (
-          <p className="text-red-700 dark:text-red-400">
-            Legalább egy embert jelölj be.
-          </p>
+          <p className="text-danger">Legalább egy embert jelölj be.</p>
         ) : null}
       </fieldset>
 
