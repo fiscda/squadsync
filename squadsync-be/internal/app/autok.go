@@ -37,12 +37,20 @@ import (
 //
 // Fuel (#21): AddUzemanyagKiadas records a Koltsegek Kiadas from an Auto,
 // split among its Sofor and passengers (or every Resztvevo).
+//
+// Autoigeny: the Szervezo may say how many Autok the Esemeny needs
+// (SetAutoigeny, setup). Each Resztvevo then answers, on the web or with
+// the buttons of the Discord notification, whether they can bring one
+// (SetAutovalasz, a claim for themselves). An igen is a pledge; offering
+// the Auto with its seats is a separate step. A Sofor counts as a pledge
+// without answering. Autovalaszok follow participation like claims.
 
 func init() {
 	registerKiegeszito(kiegeszito{
 		kind:          domain.Autok,
 		releaseClaims: releaseUlesek,
 		summary:       autokSummary,
+		notice:        autokNotice,
 	})
 }
 
@@ -51,6 +59,8 @@ const (
 	MinAutoSeats      = 1
 	MaxAutoSeats      = 8
 	MaxAutoNoteLength = 100
+	// MaxAutoigeny is the most Autok an Esemeny can say it needs.
+	MaxAutoigeny = 20
 )
 
 // Errors of Autok.
@@ -132,6 +142,19 @@ type Autok struct {
 	SajatUtonVan bool
 	// IsSzervezo tells whether the viewer may move people.
 	IsSzervezo bool
+	// Autoigeny is how many Autok the Szervezo says are needed, 0 for no
+	// need set.
+	Autoigeny int
+	// Vallalok is how many Resztvevok pledged an Auto: those who answered
+	// igen, and every Sofor.
+	Vallalok int
+	// Autovalaszok are the answers to the Autoigeny, ordered by name.
+	Autovalaszok []domain.Autovalasz
+	// SajatAutovalasz is the viewer's answer: nil for none.
+	SajatAutovalasz *bool
+	// CanSetAutoigeny tells whether the viewer may set the Autoigeny now:
+	// the Szervezo, in Egyeztetes or Veglegesitve.
+	CanSetAutoigeny bool
 }
 
 // autokData is everything stored about an Esemeny's Autok.
@@ -139,6 +162,8 @@ type autokData struct {
 	autok     []domain.Auto
 	utasok    []domain.Utas
 	sajatUton []domain.SajatUton
+	igeny     int
+	valaszok  []domain.Autovalasz
 }
 
 func readAutok(ctx context.Context, q store.Queries, esemenyID string) (autokData, error) {
@@ -153,7 +178,28 @@ func readAutok(ctx context.Context, q store.Queries, esemenyID string) (autokDat
 	if d.sajatUton, err = q.ListSajatUton(ctx, esemenyID); err != nil {
 		return autokData{}, err
 	}
+	if d.igeny, err = q.FindAutoigeny(ctx, esemenyID); err != nil {
+		return autokData{}, err
+	}
+	if d.valaszok, err = q.ListAutovalaszok(ctx, esemenyID); err != nil {
+		return autokData{}, err
+	}
 	return d, nil
+}
+
+// vallalok counts the Felhasznalok who pledged an Auto: every Sofor, and
+// everyone who answered igen.
+func (d autokData) vallalok() int {
+	pledged := map[string]bool{}
+	for _, a := range d.autok {
+		pledged[a.SoforID] = true
+	}
+	for _, v := range d.valaszok {
+		if v.Hoz {
+			pledged[v.FelhasznaloID] = true
+		}
+	}
+	return len(pledged)
 }
 
 // utasokOf returns the passengers of one Auto.
@@ -228,6 +274,17 @@ func (a *App) Autok(ctx context.Context, felhasznaloID, esemenyID string) (Autok
 		SajatUton:  d.sajatUton,
 		HelyNelkul: d.helyNelkul(resztvevokOf(e, vs)),
 		IsSzervezo: e.SzervezoID == felhasznaloID,
+
+		Autoigeny:       d.igeny,
+		Vallalok:        d.vallalok(),
+		Autovalaszok:    d.valaszok,
+		CanSetAutoigeny: e.SzervezoID == felhasznaloID && setupAllowed(e),
+	}
+	for _, v := range d.valaszok {
+		if v.FelhasznaloID == felhasznaloID {
+			hoz := v.Hoz
+			out.SajatAutovalasz = &hoz
+		}
 	}
 	if out.SajatUton == nil {
 		out.SajatUton = []domain.SajatUton{}
@@ -752,31 +809,139 @@ func releaseUlesek(ctx context.Context, t *kiegeszitoTx, release func(domain.Cla
 			return nil, err
 		}
 	}
+	for _, v := range d.valaszok {
+		if !release(domain.ClaimHolder{FelhasznaloID: v.FelhasznaloID}) {
+			continue
+		}
+		if err := t.q.DeleteAutovalasz(ctx, t.e.ID, v.FelhasznaloID); err != nil {
+			return nil, err
+		}
+	}
 	return freed, nil
 }
 
 // autokSummary is Autok's fragment of the Discord summary line: how many
-// Resztvevok have no seat, "" while nothing is set up or nobody can be
-// counted (no Resztvevok).
+// of the needed Autok are pledged (when an Autoigeny is set) and how many
+// Resztvevok have no seat. "" while nothing is set up.
 func autokSummary(ctx context.Context, t *kiegeszitoTx) (string, error) {
 	d, err := readAutok(ctx, t.q, t.e.ID)
 	if err != nil {
 		return "", err
 	}
-	if len(d.autok) == 0 && len(d.sajatUton) == 0 {
+	var parts []string
+	if d.igeny > 0 {
+		parts = append(parts, fmt.Sprintf("%d/%d autó", d.vallalok(), d.igeny))
+	}
+	if len(d.autok) > 0 || len(d.sajatUton) > 0 {
+		resztvevok, err := t.Resztvevok(ctx)
+		if err != nil {
+			return "", err
+		}
+		if len(resztvevok) > 0 {
+			if n := len(d.helyNelkul(resztvevok)); n > 0 {
+				parts = append(parts, fmt.Sprintf("%d főnek nincs helye", n))
+			} else {
+				parts = append(parts, "mindenkinek van helye")
+			}
+		}
+	}
+	if len(parts) == 0 {
 		return "", nil
 	}
-	resztvevok, err := t.Resztvevok(ctx)
+	return "🚗 " + strings.Join(parts, ", "), nil
+}
+
+// autokNotice asks the Resztvevok for Autok while fewer are pledged than the
+// Autoigeny, with the answer buttons.
+func autokNotice(ctx context.Context, t *kiegeszitoTx) (kiegeszitoNotice, error) {
+	d, err := readAutok(ctx, t.q, t.e.ID)
 	if err != nil {
-		return "", err
+		return kiegeszitoNotice{}, err
 	}
-	if len(resztvevok) == 0 {
-		return "", nil
+	if d.igeny == 0 || d.vallalok() >= d.igeny {
+		return kiegeszitoNotice{}, nil
 	}
-	if n := len(d.helyNelkul(resztvevok)); n > 0 {
-		return fmt.Sprintf("🚗 %d főnek nincs helye", n), nil
+	return kiegeszitoNotice{Line: autoigenyLine(d), AutoValasz: true}, nil
+}
+
+// autoigenyLine words the request for Autok.
+func autoigenyLine(d autokData) string {
+	return fmt.Sprintf("🚗 Autók: %d kell, eddig %d vállalta. Tudsz autót hozni?", d.igeny, d.vallalok())
+}
+
+// SetAutoigeny sets how many Autok the Esemeny needs, 0 for none. Only the
+// Szervezo may (ErrNotPermitted), in Egyeztetes and Veglegesitve
+// (ErrSetupClosed), besides the errors of requireKiegeszitoOn; a number
+// out of 0 to MaxAutoigeny is ErrInvalidInput. Raising the need while the
+// Esemeny is Veglegesitve asks the Resztvevok for Autok, unless enough are
+// pledged already (see kiegeszito_ertesites.go).
+func (a *App) SetAutoigeny(ctx context.Context, felhasznaloID, esemenyID string, darab int) error {
+	if darab < 0 || darab > MaxAutoigeny {
+		return fmt.Errorf("%w: the autoigeny is 0 to %d", ErrInvalidInput, MaxAutoigeny)
 	}
-	return "🚗 mindenkinek van helye", nil
+	var after []kiegeszitoJob
+	err := a.store.InTx(ctx, func(q store.Queries) error {
+		e, err := requireKiegeszitoOn(ctx, q, esemenyID, felhasznaloID, domain.Autok)
+		if err != nil {
+			return err
+		}
+		if err := requireSetupAllowed(e); err != nil {
+			return err
+		}
+		if e.SzervezoID != felhasznaloID {
+			return ErrNotPermitted
+		}
+		old, err := q.FindAutoigeny(ctx, e.ID)
+		if err != nil {
+			return err
+		}
+		if err := q.SetAutoigeny(ctx, e.ID, darab, a.clock.Now()); err != nil {
+			return err
+		}
+		// Only a bigger need asks again: lowering it is no news.
+		if darab <= old || e.Allapot != domain.Veglegesitve {
+			return nil
+		}
+		d, err := readAutok(ctx, q, e.ID)
+		if err != nil {
+			return err
+		}
+		if d.vallalok() >= d.igeny {
+			return nil
+		}
+		n, err := a.kiegeszitoErtesites(ctx, q, e, autokKellenekHeadline, []string{autoigenyLine(d)}, true)
+		if err != nil {
+			return err
+		}
+		after = append(after, func(ctx context.Context, a *App) { a.sendKiegeszitoErtesites(ctx, e, felhasznaloID, n) })
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	a.kiegeszitoChanged(esemenyID, after...)
+	return nil
+}
+
+// SetAutovalasz records whether the Felhasznalo can bring an Auto. It is a
+// claim for themselves: only a Resztvevo, only while the Esemeny is
+// Veglegesitve (the errors of requireKiegeszitoOn and requireClaimAllowed).
+func (a *App) SetAutovalasz(ctx context.Context, felhasznaloID, esemenyID string, hoz bool) error {
+	err := a.store.InTx(ctx, func(q store.Queries) error {
+		e, err := requireKiegeszitoOn(ctx, q, esemenyID, felhasznaloID, domain.Autok)
+		if err != nil {
+			return err
+		}
+		if err := requireClaimAllowed(ctx, q, e, felhasznaloID, domain.ClaimHolder{FelhasznaloID: felhasznaloID}); err != nil {
+			return err
+		}
+		return q.SetAutovalasz(ctx, e.ID, felhasznaloID, hoz, a.clock.Now())
+	})
+	if err != nil {
+		return err
+	}
+	a.kiegeszitoChanged(esemenyID)
+	return nil
 }
 
 // sendAutoDM tells a passenger, on every Discord account, that their Auto

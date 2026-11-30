@@ -40,6 +40,7 @@ func init() {
 		kind:          domain.Kaja,
 		releaseClaims: releaseSzavazatok,
 		summary:       kajaSummary,
+		notice:        kajaNotice,
 	})
 }
 
@@ -246,6 +247,7 @@ func (a *App) AddEtkezes(ctx context.Context, felhasznaloID, esemenyID, name str
 		return domain.Etkezes{}, err
 	}
 	var et domain.Etkezes
+	var after []kiegeszitoJob
 	err = a.store.InTx(ctx, func(q store.Queries) error {
 		e, err := requireEtkezesSetup(ctx, q, esemenyID, felhasznaloID)
 		if err != nil {
@@ -259,12 +261,19 @@ func (a *App) AddEtkezes(ctx context.Context, felhasznaloID, esemenyID, name str
 			return fmt.Errorf("%w: at most %d etkezesek", ErrKajaLimit, MaxEtkezesek)
 		}
 		et = domain.Etkezes{ID: randomID(), EsemenyID: e.ID, Name: name, Position: len(existing), CreatedAt: a.clock.Now()}
-		return q.InsertEtkezes(ctx, et)
+		if err := q.InsertEtkezes(ctx, et); err != nil {
+			return err
+		}
+		job, err := a.ujEtkezesErtesites(ctx, q, e, felhasznaloID, et)
+		if job != nil {
+			after = append(after, job)
+		}
+		return err
 	})
 	if err != nil {
 		return domain.Etkezes{}, err
 	}
-	a.kiegeszitoChanged(esemenyID)
+	a.kiegeszitoChanged(esemenyID, after...)
 	return et, nil
 }
 

@@ -78,6 +78,7 @@ func (a *App) ConfirmIdopont(ctx context.Context, felhasznaloID, esemenyID, idop
 	a.afterCommit(func(ctx context.Context) {
 		a.runKiegeszitoJobs(ctx, released)
 		a.announceAllapot(ctx, esemenyID, felhasznaloID, ann)
+		a.sendDontesreVar(ctx, esemenyID, felhasznaloID)
 	})
 	return nil
 }

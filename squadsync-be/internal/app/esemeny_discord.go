@@ -29,7 +29,6 @@ const discordCallTimeout = 10 * time.Second
 // Notes under the Idopontok of an Esemeny's message.
 const (
 	tooManyIdopontok = "Több mint %d időpont van, ezért itt nem lehet gombokkal válaszolni: válaszolj a weboldalon."
-	webPageNote      = "Weboldal: %s"
 )
 
 var allapotLabels = map[domain.Allapot]string{
@@ -55,6 +54,7 @@ func (a *App) esemenyMessage(ctx context.Context, q store.Queries, e domain.Esem
 		SzervezoName: d.SzervezoName,
 		HelyszinName: e.Helyszin.Name,
 		HelyszinURL:  e.Helyszin.URL,
+		PageURL:      pageURL,
 		Idopontok:    make([]gateway.IdopontLine, len(d.Idopontok)),
 	}
 	now := a.clock.Now()
@@ -108,9 +108,6 @@ func (a *App) esemenyMessage(ctx context.Context, q store.Queries, e domain.Esem
 		}
 		notes = append(notes, fmt.Sprintf(tooManyIdopontok, gateway.MaxAnswerRows))
 		m.WebButton = linkable
-	}
-	if !linkable {
-		notes = append(notes, fmt.Sprintf(webPageNote, pageURL))
 	}
 	m.Note = strings.Join(notes, "\n")
 	if m.KiegeszitoSummary, err = a.kiegeszitoSummary(ctx, q, e); err != nil {

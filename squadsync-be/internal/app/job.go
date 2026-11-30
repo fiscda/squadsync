@@ -89,6 +89,7 @@ func (a *App) jobHandlers() map[jobKind]jobHandler {
 		jobHatarido:    a.runHatarido,
 
 		jobElszamolasEmlekezteto: a.runElszamolasEmlekezteto,
+		jobFelszerelesErtesites:  a.runFelszerelesErtesites,
 	}
 }
 

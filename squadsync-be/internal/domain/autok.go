@@ -33,3 +33,13 @@ type SajatUton struct {
 	// Name is the holder's name, for showing.
 	Name string
 }
+
+// Autovalasz is a Resztvevo's answer to the Esemeny's Autoigeny: whether
+// they can bring an Auto (Hoz). It is a pledge; the Auto itself, with its
+// seats, is offered separately.
+type Autovalasz struct {
+	FelhasznaloID string
+	// Name is the Felhasznalo's name, for showing.
+	Name string
+	Hoz  bool
+}

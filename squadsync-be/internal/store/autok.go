@@ -213,3 +213,75 @@ func (q Queries) SetSajatUton(ctx context.Context, esemenyID string, h domain.Cl
 	}
 	return nil
 }
+
+// FindAutoigeny returns how many Autok the Esemeny needs, 0 when no need
+// is set.
+func (q Queries) FindAutoigeny(ctx context.Context, esemenyID string) (int, error) {
+	var darab int
+	err := q.db.QueryRowContext(ctx, `SELECT darab FROM autoigeny WHERE esemeny_id = ?`, esemenyID).Scan(&darab)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("find autoigeny: %w", err)
+	}
+	return darab, nil
+}
+
+// SetAutoigeny stores how many Autok the Esemeny needs (0 for none).
+func (q Queries) SetAutoigeny(ctx context.Context, esemenyID string, darab int, at time.Time) error {
+	_, err := q.db.ExecContext(ctx,
+		`INSERT INTO autoigeny (esemeny_id, darab, updated_at) VALUES (?, ?, ?)
+		 ON CONFLICT (esemeny_id) DO UPDATE SET darab = excluded.darab, updated_at = excluded.updated_at`,
+		esemenyID, darab, formatTime(at),
+	)
+	if err != nil {
+		return fmt.Errorf("set autoigeny: %w", err)
+	}
+	return nil
+}
+
+// ListAutovalaszok returns the Esemeny's Autovalaszok, ordered by name.
+func (q Queries) ListAutovalaszok(ctx context.Context, esemenyID string) ([]domain.Autovalasz, error) {
+	rows, err := q.db.QueryContext(ctx,
+		`SELECT v.felhasznalo_id, f.name, v.hoz FROM autovalasz v JOIN felhasznalo f ON f.id = v.felhasznalo_id
+		 WHERE v.esemeny_id = ? ORDER BY f.name, v.felhasznalo_id`, esemenyID)
+	if err != nil {
+		return nil, fmt.Errorf("list autovalaszok: %w", err)
+	}
+	defer rows.Close()
+	out := []domain.Autovalasz{}
+	for rows.Next() {
+		var v domain.Autovalasz
+		if err := rows.Scan(&v.FelhasznaloID, &v.Name, &v.Hoz); err != nil {
+			return nil, fmt.Errorf("list autovalaszok: %w", err)
+		}
+		out = append(out, v)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list autovalaszok: %w", err)
+	}
+	return out, nil
+}
+
+// SetAutovalasz stores the Felhasznalo's Autovalasz for the Esemeny.
+func (q Queries) SetAutovalasz(ctx context.Context, esemenyID, felhasznaloID string, hoz bool, at time.Time) error {
+	_, err := q.db.ExecContext(ctx,
+		`INSERT INTO autovalasz (esemeny_id, felhasznalo_id, hoz, updated_at) VALUES (?, ?, ?, ?)
+		 ON CONFLICT (esemeny_id, felhasznalo_id) DO UPDATE SET hoz = excluded.hoz, updated_at = excluded.updated_at`,
+		esemenyID, felhasznaloID, hoz, formatTime(at),
+	)
+	if err != nil {
+		return fmt.Errorf("set autovalasz: %w", err)
+	}
+	return nil
+}
+
+// DeleteAutovalasz removes the Felhasznalo's Autovalasz, if any.
+func (q Queries) DeleteAutovalasz(ctx context.Context, esemenyID, felhasznaloID string) error {
+	if _, err := q.db.ExecContext(ctx,
+		`DELETE FROM autovalasz WHERE esemeny_id = ? AND felhasznalo_id = ?`, esemenyID, felhasznaloID); err != nil {
+		return fmt.Errorf("delete autovalasz: %w", err)
+	}
+	return nil
+}

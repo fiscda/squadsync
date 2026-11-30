@@ -108,6 +108,10 @@ _Avoid_: Transfer, payment, Törlesztés
 Autók is the Kiegészítő for getting there. An Autó is a car offered by a Résztvevő, its Sofőr, with a number of free seats that other Résztvevők claim.
 _Avoid_: Car pool, ride, driver
 
+**Autóigény** / **Autóválasz**:
+The Autóigény is how many Autók the Szervező says an Esemény needs. An Autóválasz is a Résztvevő's answer to it, on the web or with the Discord buttons: they can bring an Autó (igen) or can't (nem). An igen is a pledge, not an Autó: the seats are offered separately. A Sofőr counts as a pledge without answering.
+_Avoid_: Car need, Autó-vállalás, Visszajelzés (that word belongs to Időpontok)
+
 **Saját úton**:
 A Résztvevő's mark that they are getting there without an Autó.
 _Avoid_: Own transport, not needed
@@ -131,6 +135,10 @@ _Avoid_: Claim (for a Tétel), pledge, reservation
 **Kaja** / **Étkezés** / **Javaslat** / **Szavazás**:
 Kaja is the Kiegészítő for deciding what to eat. An Étkezés is one meal, a Javaslat is a dish suggested for it, and the Szavazás is the approval vote on its Javaslatok, from which the Szervező picks the winner.
 _Avoid_: Food poll, meal vote, suggestion, Egyeztetés (that word is the Esemény state)
+
+**Kiegészítő-értesítés**:
+A Discord message telling the Résztvevők what a Kiegészítő needs them to decide: Autók to bring, a food Szavazás, Tételek to claim, Ágyak to take. It is sent once the Esemény is Véglegesítve and again when such a need appears, to the Csatorna or else by DM.
+_Avoid_: Notification, reminder, Emlékeztető (that word belongs to the confirmed Időpont)
 
 **Lejátszási lista**:
 The Kiegészítő that gives an Esemény a shared Spotify playlist, to which Résztvevők add songs. Each song on it is a **Dal**.

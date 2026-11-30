@@ -62,6 +62,32 @@ type DiscordMessenger interface {
 	// calculated Elszamolas means for them, with a "megvolt" button on
 	// each Utalas they pay.
 	SendElszamolasDM(ctx context.Context, discordID string, d ElszamolasDM) error
+	// PostKiegeszitoErtesites posts, in a channel, what the Kiegeszitok of
+	// an Esemeny need the Resztvevok to decide.
+	PostKiegeszitoErtesites(ctx context.Context, channelID string, n KiegeszitoErtesites) error
+	// SendKiegeszitoErtesitesDM sends the same notification to one Discord
+	// account by direct message.
+	SendKiegeszitoErtesitesDM(ctx context.Context, discordID string, n KiegeszitoErtesites) error
+}
+
+// KiegeszitoErtesites tells the Resztvevok of an Esemeny what its
+// Kiegeszitok need them to decide: Autok to bring, a Szavazas on food,
+// Tetelek to claim. Its fields are plain text; the bot words and escapes
+// them.
+type KiegeszitoErtesites struct {
+	EsemenyID string
+	// Headline is fixed text from the core, e.g. "📋 Döntésre vár".
+	Headline    string
+	CsoportName string
+	Title       string
+	// Lines are one point each, e.g. "🍽 Kaja: szavazás – Szombat vacsora".
+	Lines []string
+	// AutoValasz asks for the "Hozok autót" and "Nem tudok" buttons, which
+	// answer the Esemeny's Autoigeny.
+	AutoValasz bool
+	// Link is the Esemeny's web page. It may be a localhost URL, shown as
+	// text.
+	Link string
 }
 
 // ElszamolasEmlekezteto reminds a Resztvevo, 3 days after the Esemeny is
@@ -226,8 +252,12 @@ type EsemenyMessage struct {
 	EsemenyID string
 	Title     string
 	// URL is the Esemeny's page on the web, set only when Discord accepts
-	// it as a link (not for localhost); then the Note shows it instead.
-	URL         string
+	// it as an embed or button link (not for localhost).
+	URL string
+	// PageURL is the Esemeny's page on the web, always set: the bot links
+	// it in the message's text, where Discord makes any http(s) URL
+	// clickable (a footer never is).
+	PageURL     string
 	Description string
 	CsoportName string
 	// Allapot is the Esemeny's state, as shown (e.g. "Egyeztetés").
@@ -485,6 +515,16 @@ func (Disabled) SendElszamolasDM(context.Context, string, ElszamolasDM) error {
 
 // SendSzallasDM implements DiscordMessenger.
 func (Disabled) SendSzallasDM(context.Context, string, SzallasDM) error {
+	return ErrNotConfigured
+}
+
+// PostKiegeszitoErtesites implements DiscordMessenger.
+func (Disabled) PostKiegeszitoErtesites(context.Context, string, KiegeszitoErtesites) error {
+	return ErrNotConfigured
+}
+
+// SendKiegeszitoErtesitesDM implements DiscordMessenger.
+func (Disabled) SendKiegeszitoErtesitesDM(context.Context, string, KiegeszitoErtesites) error {
 	return ErrNotConfigured
 }
 
