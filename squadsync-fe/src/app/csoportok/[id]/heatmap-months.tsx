@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import {
   daysInMonth,
@@ -16,22 +17,22 @@ const weekdayHeads = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
 // A day is shaded by the share of the Csoport's Tags who are szabad.
 function shade(szabad: number, osszes: number): string {
   if (osszes === 0 || szabad === 0) {
-    return "bg-zinc-100 dark:bg-zinc-900";
+    return "bg-heat-0";
   }
   const share = szabad / osszes;
   if (share >= 1) {
-    return "bg-green-700 text-white dark:bg-green-500 dark:text-black";
+    return "bg-heat-4 text-heat-ink-hi";
   }
   if (share > 0.75) {
-    return "bg-green-600 text-white dark:bg-green-600";
+    return "bg-heat-3 text-heat-ink-hi";
   }
   if (share > 0.5) {
-    return "bg-green-400 dark:bg-green-700";
+    return "bg-heat-2";
   }
   if (share > 0.25) {
-    return "bg-green-200 dark:bg-green-900";
+    return "bg-heat-1";
   }
-  return "bg-green-100 dark:bg-green-950";
+  return "bg-heat-1/50";
 }
 
 /**
@@ -65,29 +66,33 @@ export function HeatmapMonths({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex w-full max-w-md flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           disabled={index === 0}
           onClick={() => setIndex(index - 1)}
-          className={`${secondaryButtonClass} disabled:opacity-40`}
+          className={secondaryButtonClass}
         >
-          ← Előző
+          <ChevronLeft aria-hidden="true" />
+          Előző
         </button>
-        <h3 className="font-semibold capitalize">{formatMonth(month)}</h3>
+        <h3 className="text-sm font-semibold capitalize">
+          {formatMonth(month)}
+        </h3>
         <button
           type="button"
           disabled={index === months.length - 1}
           onClick={() => setIndex(index + 1)}
           className={`${secondaryButtonClass} disabled:opacity-40`}
         >
-          Továbbiak →
+          Továbbiak
+          <ChevronRight aria-hidden="true" />
         </button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs">
         {weekdayHeads.map((head) => (
-          <span key={head} className="text-zinc-500">
+          <span key={head} className="text-muted">
             {head}
           </span>
         ))}
@@ -107,13 +112,15 @@ export function HeatmapMonths({
               role="img"
               aria-label={text}
               className={`flex aspect-square flex-col items-center justify-center rounded-md leading-none ${shade(szabad, osszes)} ${
-                day === today ? "ring-2 ring-foreground" : ""
+                day === today
+                  ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                  : ""
               }`}
             >
-              <span className="text-[10px] opacity-80">
+              <span className="tabular text-[11px] font-medium opacity-90">
                 {Number(day.slice(8))}
               </span>
-              <span className="text-sm font-semibold">{szabad}</span>
+              <span className="tabular text-sm font-semibold">{szabad}</span>
             </span>
           );
         })}

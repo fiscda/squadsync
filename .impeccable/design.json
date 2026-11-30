@@ -1,0 +1,800 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T13:27:51+00:00",
+  "title": "Design System: Squad Sync",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Zinc Ground",
+        "canonical": "#fafafa",
+        "dark": "#09090b",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Ink Zinc",
+        "canonical": "#18181b",
+        "dark": "#fafafa",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#ffffff",
+        "dark": "#111113",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "Sidebar Zinc",
+        "canonical": "#f4f4f5",
+        "dark": "#0e0e10",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Zinc",
+        "canonical": "#f4f4f5",
+        "dark": "#1c1c1f",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e4e4e7",
+        "dark": "#27272a",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Firm Hairline",
+        "canonical": "#d4d4d8",
+        "dark": "#3f3f46",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Quiet Zinc",
+        "canonical": "#62626b",
+        "dark": "#a1a1aa",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Signal Indigo",
+        "canonical": "#4f46e5",
+        "dark": "#818cf8",
+        "tonalRamp": [
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#818cf8",
+          "#a5b4fc",
+          "#c7d2fe",
+          "#eef2ff"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Deep Indigo",
+        "canonical": "#4338ca",
+        "dark": "#a5b4fc",
+        "tonalRamp": [
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#818cf8",
+          "#a5b4fc",
+          "#c7d2fe",
+          "#eef2ff"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Indigo Wash",
+        "canonical": "#eef2ff",
+        "dark": "#1e1b4b",
+        "tonalRamp": [
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#818cf8",
+          "#a5b4fc",
+          "#c7d2fe",
+          "#eef2ff"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Indigo Ink",
+        "canonical": "#3730a3",
+        "dark": "#c7d2fe",
+        "tonalRamp": [
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#818cf8",
+          "#a5b4fc",
+          "#c7d2fe",
+          "#eef2ff"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Accent",
+        "canonical": "#ffffff",
+        "dark": "#0b0b14",
+        "tonalRamp": [
+          "#312e81",
+          "#3730a3",
+          "#4338ca",
+          "#4f46e5",
+          "#818cf8",
+          "#a5b4fc",
+          "#c7d2fe",
+          "#eef2ff"
+        ]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Igen Green (text)",
+        "canonical": "#15803d",
+        "dark": "#4ade80",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "success-solid": {
+        "role": "semantic",
+        "displayName": "Igen Green (solid fill)",
+        "canonical": "#15803d",
+        "dark": "#15803d",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "success-soft": {
+        "role": "semantic",
+        "displayName": "Igen Green (soft wash)",
+        "canonical": "#f0fdf4",
+        "dark": "#052e16",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "success-ink": {
+        "role": "semantic",
+        "displayName": "Igen Green (ink)",
+        "canonical": "#14532d",
+        "dark": "#bbf7d0",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "success-line": {
+        "role": "semantic",
+        "displayName": "Igen Green (line)",
+        "canonical": "#bbf7d0",
+        "dark": "#14532d",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Talán Amber (text)",
+        "canonical": "#b45309",
+        "dark": "#fbbf24",
+        "tonalRamp": [
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fcd34d",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "warning-solid": {
+        "role": "semantic",
+        "displayName": "Talán Amber (solid fill)",
+        "canonical": "#b45309",
+        "dark": "#b45309",
+        "tonalRamp": [
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fcd34d",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "warning-soft": {
+        "role": "semantic",
+        "displayName": "Talán Amber (soft wash)",
+        "canonical": "#fffbeb",
+        "dark": "#271a06",
+        "tonalRamp": [
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fcd34d",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "warning-ink": {
+        "role": "semantic",
+        "displayName": "Talán Amber (ink)",
+        "canonical": "#78350f",
+        "dark": "#fde68a",
+        "tonalRamp": [
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fcd34d",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "warning-line": {
+        "role": "semantic",
+        "displayName": "Talán Amber (line)",
+        "canonical": "#fde68a",
+        "dark": "#78350f",
+        "tonalRamp": [
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fcd34d",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Nem Red (text)",
+        "canonical": "#b91c1c",
+        "dark": "#f87171",
+        "tonalRamp": [
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#f87171",
+          "#fca5a5",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "danger-solid": {
+        "role": "semantic",
+        "displayName": "Nem Red (solid fill)",
+        "canonical": "#dc2626",
+        "dark": "#dc2626",
+        "tonalRamp": [
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#f87171",
+          "#fca5a5",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "danger-soft": {
+        "role": "semantic",
+        "displayName": "Nem Red (soft wash)",
+        "canonical": "#fef2f2",
+        "dark": "#2a0b0b",
+        "tonalRamp": [
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#f87171",
+          "#fca5a5",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "danger-ink": {
+        "role": "semantic",
+        "displayName": "Nem Red (ink)",
+        "canonical": "#7f1d1d",
+        "dark": "#fecaca",
+        "tonalRamp": [
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#f87171",
+          "#fca5a5",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "danger-line": {
+        "role": "semantic",
+        "displayName": "Nem Red (line)",
+        "canonical": "#fecaca",
+        "dark": "#7f1d1d",
+        "tonalRamp": [
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#f87171",
+          "#fca5a5",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "heat-0": {
+        "role": "heat",
+        "displayName": "Heat 0",
+        "canonical": "#f4f4f5",
+        "dark": "#1c1c1f",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "heat-1": {
+        "role": "heat",
+        "displayName": "Heat 1",
+        "canonical": "#dcfce7",
+        "dark": "#112a1a",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "heat-2": {
+        "role": "heat",
+        "displayName": "Heat 2",
+        "canonical": "#86efac",
+        "dark": "#14532d",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "heat-3": {
+        "role": "heat",
+        "displayName": "Heat 3",
+        "canonical": "#15803d",
+        "dark": "#166534",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "heat-4": {
+        "role": "heat",
+        "displayName": "Heat 4",
+        "canonical": "#14532d",
+        "dark": "#15803d",
+        "tonalRamp": [
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#16a34a",
+          "#4ade80",
+          "#86efac",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "heat-ink-hi": {
+        "role": "heat",
+        "displayName": "Heat Ink",
+        "canonical": "#ffffff",
+        "dark": "#ffffff",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      }
+    },
+    "colorModes": {
+      "strategy": "prefers-color-scheme on :root; tokens re-declared in a dark media block; no dark: variants",
+      "source": "squadsync-fe/src/app/globals.css"
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page title, one per page; 24px on phones, 28px from sm."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings."
+      },
+      "title-panel": {
+        "displayName": "Title Panel",
+        "purpose": "Kiegészítő panel heading beside its icon tile."
+      },
+      "title-card": {
+        "displayName": "Title Card",
+        "purpose": "Side-card headings and the Időpont time line."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base text, cv11 + ss01, max 70ch."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Working size for controls, meta, hints and lists."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Badges and sidebar group headings."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Copyable invite links only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "whisper",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Buttons, inputs, pressed answers, active sidebar link."
+      },
+      {
+        "name": "raised",
+        "value": "0 1px 2px rgb(24 24 27 / 0.05), 0 4px 12px -2px rgb(24 24 27 / 0.06)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -2px rgb(0 0 0 / 0.35)",
+        "purpose": "A surface lifted off the page (home login card)."
+      }
+    ],
+    "focus": [
+      {
+        "name": "outline",
+        "value": "2px solid var(--accent); outline-offset: 2px",
+        "purpose": "Every interactive element (0 offset on fields)."
+      },
+      {
+        "name": "field-ring",
+        "value": "border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent)",
+        "purpose": "Input focus."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Tailwind default for colour transitions."
+      },
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Hover colour changes, chevron rotation, row-chevron nudge."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px",
+        "purpose": "Forms go row-wise; wider gutters; 28px page title."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Sidebar replaces top bar; Esemény two-column grid."
+      }
+    ],
+    "layout": {
+      "sidebarWidth": "240px",
+      "topbarHeight": "56px",
+      "pageMaxWidth": "768px",
+      "esemenyMaxWidth": "1152px",
+      "esemenySideColumn": "320px",
+      "gutter": "16px phone / 32px sm+"
+    },
+    "icons": {
+      "library": "lucide-react",
+      "strokeWidth": 2,
+      "sizes": {
+        "control": "16px",
+        "meta": "14px"
+      },
+      "note": "Lucide default stroke; the contract's 1.75 was not applied in the build."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action of a section.",
+      "html": "<button class=\"ds-btn-primary\">Új esemény</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;font-family:'Inter', ui-sans-serif, system-ui, sans-serif;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s,color .15s;height:40px;padding:0 16px;font-weight:600;border:none;background:var(--accent);color:var(--on-accent);box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);}.ds-btn-primary:hover{background:var(--accent-hover);}.ds-btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action; also the danger-secondary base.",
+      "html": "<button class=\"ds-btn-secondary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Véglegesítés</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;font-family:'Inter', ui-sans-serif, system-ui, sans-serif;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s,color .15s;height:36px;padding:0 14px;border:1px solid var(--line-strong);background:var(--surface);color:var(--foreground);box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);}.ds-btn-secondary:hover{background:var(--subtle);}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}"
+    },
+    {
+      "name": "Danger Secondary Button",
+      "kind": "button",
+      "refersTo": "button-danger-secondary",
+      "description": "A destructive action that opens a confirmation step.",
+      "html": "<button class=\"ds-btn-danger2\">Esemény lemondása</button>",
+      "css": ".ds-btn-danger2{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;font-family:'Inter', ui-sans-serif, system-ui, sans-serif;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s,color .15s;height:36px;padding:0 14px;border:1px solid var(--line-strong);background:var(--surface);color:var(--danger);box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);}.ds-btn-danger2:hover{border-color:var(--danger-line);background:var(--danger-soft);}.ds-btn-danger2:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Single-line field; 36px compact variant inside Kiegészítő panels.",
+      "html": "<input class=\"ds-input\" placeholder=\"Csoport neve\">",
+      "css": ".ds-input{height:40px;min-width:0;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--foreground);font-family:'Inter', ui-sans-serif, system-ui, sans-serif;font-size:14px;box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);transition:border-color .15s;}.ds-input::placeholder{color:var(--muted);}.ds-input:hover{border-color:color-mix(in oklab,var(--muted) 60%,transparent);}.ds-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 20%,transparent);}"
+    },
+    {
+      "name": "Toggle Chip",
+      "kind": "chip",
+      "refersTo": "toggle-pressed",
+      "description": "A pressable option; pressed takes the indigo wash and a check.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-toggle\" aria-pressed=\"true\">Autók<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></button><button class=\"ds-toggle\" aria-pressed=\"false\">Szállás</button></div>",
+      "css": ".ds-row{display:flex;gap:8px;flex-wrap:wrap;}.ds-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;font-family:'Inter', ui-sans-serif, system-ui, sans-serif;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s,color .15s;height:36px;padding:0 14px;border:1px solid var(--line-strong);background:var(--surface);color:var(--foreground);}.ds-toggle:hover{background:var(--subtle);}.ds-toggle[aria-pressed=true]{border-color:color-mix(in oklab,var(--accent) 40%,transparent);background:var(--accent-soft);color:var(--accent-ink);}.ds-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}"
+    },
+    {
+      "name": "State Badges",
+      "kind": "chip",
+      "refersTo": "badge-accent",
+      "description": "Esemény state and small status marks.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-badge ds-b-accent\">Egyeztetés</span><span class=\"ds-badge ds-b-success\">Véglegesítve</span><span class=\"ds-badge ds-b-danger\">Elmaradt</span><span class=\"ds-badge ds-b-neutral\">Lezajlott</span></div>",
+      "css": ".ds-row{display:flex;gap:8px;flex-wrap:wrap;}.ds-badge{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:2px 8px;font-family:'Inter', ui-sans-serif, system-ui, sans-serif;font-size:12px;font-weight:600;white-space:nowrap;}.ds-b-accent{background:var(--accent-soft);color:var(--accent-ink);}.ds-b-success{background:var(--success-soft);color:var(--success-ink);}.ds-b-danger{background:var(--danger-soft);color:var(--danger-ink);}.ds-b-neutral{background:var(--subtle);color:var(--muted);}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Hairline-bordered white container, 12px radius.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-h\">Résztvevők <span class=\"ds-n\">4</span></h2><p class=\"ds-hint\">Még senki nem mondott igent a végleges időpontra.</p></section>",
+      "css": ".ds-card{display:flex;flex-direction:column;gap:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:16px;font-family:'Inter', ui-sans-serif, system-ui, sans-serif;color:var(--foreground);}.ds-card-h{display:flex;justify-content:space-between;margin:0;font-size:14px;font-weight:600;}.ds-n{color:var(--muted);font-variant-numeric:tabular-nums;}.ds-hint{margin:0;font-size:14px;color:var(--muted);}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-sidebar",
+      "description": "The 240px desktop shell column.",
+      "html": "<nav class=\"ds-side\"><a class=\"ds-nav\" aria-current=\"page\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 21a8 8 0 0 0-16 0\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/></svg>Csoportok</a><a class=\"ds-nav\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 21a8 8 0 0 0-16 0\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/></svg>Ráérés</a><p class=\"ds-group\">Csoportjaid</p><a class=\"ds-nav\" href=\"#\"><span class=\"ds-init\">P</span>Péntek esti banda</a></nav>",
+      "css": ".ds-side{display:flex;flex-direction:column;gap:2px;width:240px;padding:8px 12px;background:var(--sidebar);border-right:1px solid var(--line);font-family:'Inter', ui-sans-serif, system-ui, sans-serif;}.ds-nav{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:6px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;transition:background-color .15s,color .15s;}.ds-nav:hover{background:var(--subtle);color:var(--foreground);}.ds-nav[aria-current]{background:var(--surface);color:var(--foreground);box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05),0 0 0 1px var(--line);}.ds-nav:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}.ds-group{margin:18px 0 2px;padding:0 10px;font-size:12px;font-weight:500;color:var(--muted);}.ds-init{display:grid;place-items:center;width:20px;height:20px;border-radius:5px;background:var(--subtle);box-shadow:0 0 0 1px var(--line);font-size:11px;font-weight:600;color:var(--muted);}"
+    },
+    {
+      "name": "Időpont Answer Control",
+      "kind": "custom",
+      "refersTo": "answer-igen-pressed",
+      "description": "The segmented igen/talán/nem answer in the Időpont card footer.",
+      "html": "<div class=\"ds-foot\"><span class=\"ds-mine\">A válaszod: Igen</span><div class=\"ds-seg\" role=\"group\"><button aria-pressed=\"true\" class=\"ds-s ds-igen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Igen</button><button aria-pressed=\"false\" class=\"ds-s\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/></svg>Talán</button><button aria-pressed=\"false\" class=\"ds-s\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>Nem</button></div></div>",
+      "css": ".ds-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border:1px solid var(--line);border-radius:0 0 12px 12px;background:color-mix(in oklab,var(--subtle) 60%,transparent);font-family:'Inter', ui-sans-serif, system-ui, sans-serif;}.ds-mine{margin-right:auto;font-size:14px;color:var(--muted);}.ds-seg{display:inline-flex;padding:2px;border-radius:8px;border:1px solid var(--line);background:var(--background);}.ds-s{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:none;border-radius:6px;background:transparent;font-family:inherit;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;transition:background-color .15s,color .15s;}.ds-s:hover{background:var(--subtle);color:var(--foreground);}.ds-s:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}.ds-igen,.ds-igen:hover{background:var(--success-solid);color:#fff;box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);}"
+    },
+    {
+      "name": "Disclosure",
+      "kind": "custom",
+      "refersTo": "inline-form-panel",
+      "description": "summary style plus SummaryChevron; opens a 16px-radius panel.",
+      "html": "<details class=\"ds-det\" open><summary class=\"ds-sum\"><svg class=\"ds-chev\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg>Esemény szerkesztése</summary><div class=\"ds-panel\">Cím, leírás, helyszín…</div></details>",
+      "css": ".ds-det{font-family:'Inter', ui-sans-serif, system-ui, sans-serif;font-size:14px;color:var(--foreground);}.ds-sum{display:inline-flex;align-items:center;gap:6px;list-style:none;cursor:pointer;border-radius:6px;color:var(--muted);transition:color .15s;}.ds-sum::-webkit-details-marker{display:none;}.ds-sum:hover{color:var(--foreground);}.ds-sum:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}.ds-chev{transition:transform .15s;}.ds-det[open] .ds-chev{transform:rotate(90deg);}.ds-panel{margin-top:8px;padding:16px;border-radius:16px;border:1px solid var(--line);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Planner",
+    "overview": "The category standard, executed with care: a calm, precise, neutral app where the squad's plans read at a glance. Zinc greys carry the structure, a single indigo marks what you can act on, and green, amber and red appear only where an answer or a state needs them. The personality lives in the Hungarian copy, not in the chrome; the interface refuses themed costume.\n\nDensity is moderate and work-oriented, in the Linear and Cal.com tradition: 14px is the working text size, hairline borders separate rather than shadows, and every count, sum and time sits on tabular figures so columns line up. Phones get the same features in a single column behind a sticky top bar; desktops get a 240px sidebar and a second column for the Esemény's context.\n\nLight and dark both follow the system setting. Every colour token carries its own dark value, so no component needs a dark variant.",
+    "keyCharacteristics": [
+      "Zinc neutrals, one indigo accent, semantic green/amber/red reserved for igen/talán/nem and states.",
+      "Inter with `cv11` and `ss01`, 15px body, tabular numerals for every count, amount and time.",
+      "Hairline borders and tonal layering; shadow only as a whisper on controls and a soft lift on rare raised surfaces.",
+      "Gently rounded rectangles: 6px for small things, 8px for controls, 12px for cards.",
+      "Lucide icons, never emoji or text glyphs."
+    ],
+    "rules": [
+      {
+        "name": "The Token-Only Rule",
+        "body": "Colour is applied only through the tokens in `globals.css` (bg-surface, text-muted, border-line, bg-success-soft…). Raw palette classes (zinc-200, indigo-600) and `dark:` variants are not used; the tokens carry the dark values. The one literal is white text on the `*-solid` fills, which are held constant across modes for exactly that pairing.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Voice Rule",
+        "body": "Indigo is the only accent. It marks what you can act on and where focus is, never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning-Only Triad Rule",
+        "body": "Green, amber and red appear only where they carry an igen/talán/nem answer or a state (Véglegesítve, Elmaradt, warning, destructive). They are never used as decoration or to brighten a page.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Counts, money and times use tabular numerals (`time`, `td` and the `.tabular` utility), so they line up in columns.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence-Case Rule",
+        "body": "Headings and labels are sentence case at normal tracking; there are no uppercase, letter-spaced labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-First Rule",
+        "body": "Cards, lists and panels are separated by a 1px hairline, not a shadow. Raised shadow is for a surface that genuinely floats above the page.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do apply colour only through the tokens (surface, line, muted, accent, success-soft…), so dark mode works without `dark:` variants.",
+      "Do keep indigo as the single accent: primary actions, pressed toggles, links, focus.",
+      "Do reserve green, amber and red for igen/talán/nem and for states.",
+      "Do write all UI copy in Hungarian using the GLOSSARY.md terms exactly (Esemény, Időpont, Kiegészítő, Ráérés, Szervező…).",
+      "Do use Lucide icons at 16px in controls and 14px in badges and meta, hidden from assistive tech with `aria-hidden`.",
+      "Do build disclosure toggles from the shared summary style plus `SummaryChevron` inside a `group` `<details>`.",
+      "Do let inputs in stacked forms grow only from sm (`sm:flex-1`).",
+      "Do set counts, money and times in tabular numerals."
+    ],
+    "donts": [
+      "Don't use raw palette classes (`bg-zinc-100`, `text-indigo-600`) or `dark:` variants.",
+      "Don't use emoji or text glyphs (✓, ★, →) as icons; use the Lucide equivalent.",
+      "Don't put `flex-1` on an input in a column (stacked) form; it collapses the field on phones.",
+      "Don't add a second accent colour, or use the semantic colours decoratively.",
+      "Don't separate cards with shadows; use the hairline, and keep the raised shadow for genuinely floating surfaces.",
+      "Don't add uppercase, letter-spaced eyebrow labels above headings."
+    ]
+  }
+}

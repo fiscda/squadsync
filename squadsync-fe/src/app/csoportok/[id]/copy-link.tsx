@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { secondaryButtonClass } from "@/lib/ui";
+import { inputClass, secondaryButtonClass } from "@/lib/ui";
 
 /** A read-only link with a button that copies it to the clipboard. */
 export function CopyLink({ url }: { url: string }) {
@@ -25,7 +25,7 @@ export function CopyLink({ url }: { url: string }) {
         value={url}
         aria-label="Meghívó link"
         onFocus={(e) => e.currentTarget.select()}
-        className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-transparent px-3 py-2 font-mono text-sm dark:border-zinc-700"
+        className={`${inputClass} flex-1 font-mono`}
       />
       <button type="button" onClick={copy} className={secondaryButtonClass}>
         {state === "copied"

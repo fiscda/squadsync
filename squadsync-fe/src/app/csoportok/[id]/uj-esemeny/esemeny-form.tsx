@@ -47,7 +47,7 @@ export function EsemenyForm({ csoportId }: { csoportId: string }) {
 
       <label className="flex flex-col gap-1">
         <span className="font-medium">
-          Leírás <span className="text-sm text-zinc-500">(nem kötelező)</span>
+          Leírás <span className="text-sm text-muted">(nem kötelező)</span>
         </span>
         <textarea
           name="description"
@@ -61,7 +61,7 @@ export function EsemenyForm({ csoportId }: { csoportId: string }) {
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 font-medium">
-          Helyszín <span className="text-sm text-zinc-500">(nem kötelező)</span>
+          Helyszín <span className="text-sm text-muted">(nem kötelező)</span>
         </legend>
         <input
           name="helyszinName"
@@ -91,9 +91,9 @@ export function EsemenyForm({ csoportId }: { csoportId: string }) {
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-medium">
           Szavazási határidő{" "}
-          <span className="text-sm text-zinc-500">(nem kötelező)</span>
+          <span className="text-sm text-muted">(nem kötelező)</span>
         </legend>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           Budapesti idő szerint. Amikor lejár, Discordon üzenetet kapsz az
           időpontok állásáról. A szavazás ezután is nyitva marad.
         </p>
@@ -118,7 +118,7 @@ export function EsemenyForm({ csoportId }: { csoportId: string }) {
       </fieldset>
 
       {state.error ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {state.error}
         </p>
       ) : null}

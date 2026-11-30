@@ -1,6 +1,13 @@
+import { ArrowDown, ArrowUp, Trophy } from "lucide-react";
+import { SummaryChevron } from "@/components/summary-chevron";
 import type { Resztvevo } from "@/lib/backend";
 import { type Etkezes, getKaja, type Javaslat } from "@/lib/kiegeszito/kaja";
-import { secondaryButtonClass } from "@/lib/ui";
+import {
+  dangerSecondaryButtonClass,
+  inputSmClass as inputClass,
+  secondaryButtonClass,
+  summaryClass,
+} from "@/lib/ui";
 import {
   type KiegeszitoPanelProps,
   sajatVendegResztvevok,
@@ -16,9 +23,7 @@ import {
   setSzavazatAction,
 } from "./actions";
 
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
-const dangerClass = `${secondaryButtonClass} text-red-700 dark:text-red-400`;
+const dangerClass = dangerSecondaryButtonClass;
 
 /**
  * Kaja: the Étkezések, the Javaslatok for each ranked by Helyezés, the
@@ -38,7 +43,7 @@ export async function KajaPanel({
   return (
     <div className="flex flex-col gap-6">
       {etkezesek.length === 0 ? (
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted">
           {canSetup
             ? "Még nincs étkezés. Add hozzá az elsőt, például „Szombat vacsora”."
             : "Még nincs étkezés. A szervező adhatja hozzá őket."}
@@ -46,7 +51,7 @@ export async function KajaPanel({
       ) : (
         <>
           {canClaim ? null : (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="text-sm text-muted">
               {esemeny.allapot === "veglegesitve"
                 ? "Javasolni és szavazni a résztvevők tudnak."
                 : "Javasolni és szavazni a véglegesítés után lehet."}
@@ -117,7 +122,7 @@ function EtkezesItem({
   return (
     <li className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold">{etkezes.name}</h3>
+        <h3 className="text-base font-semibold">{etkezes.name}</h3>
         {canSetup ? (
           <div className="flex gap-1">
             <form
@@ -127,9 +132,9 @@ function EtkezesItem({
                 type="submit"
                 disabled={first}
                 aria-label={`${etkezes.name} feljebb`}
-                className={`${secondaryButtonClass} disabled:opacity-40`}
+                className={`${secondaryButtonClass} w-9 px-0`}
               >
-                ↑
+                <ArrowUp aria-hidden="true" />
               </button>
             </form>
             <form
@@ -139,9 +144,9 @@ function EtkezesItem({
                 type="submit"
                 disabled={last}
                 aria-label={`${etkezes.name} lejjebb`}
-                className={`${secondaryButtonClass} disabled:opacity-40`}
+                className={`${secondaryButtonClass} w-9 px-0`}
               >
-                ↓
+                <ArrowDown aria-hidden="true" />
               </button>
             </form>
           </div>
@@ -149,8 +154,11 @@ function EtkezesItem({
       </div>
 
       {nyertes ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-green-50 p-3 text-green-900 dark:bg-green-950 dark:text-green-200">
-          <p className="font-semibold">🏆 Ez lesz: {nyertes.name}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-success-soft p-3 text-success-ink">
+          <p className="flex items-center gap-2 font-semibold">
+            <Trophy aria-hidden="true" className="size-4" />
+            Ez lesz: {nyertes.name}
+          </p>
           {canSetup ? (
             <form
               action={setNyertesAction.bind(null, esemenyId, etkezes.id, "")}
@@ -164,7 +172,7 @@ function EtkezesItem({
       ) : null}
 
       {etkezes.javaslatok.length === 0 ? (
-        <p className="text-sm text-zinc-500">Még nincs javaslat.</p>
+        <p className="text-sm text-muted">Még nincs javaslat.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {etkezes.javaslatok.map((javaslat) => (
@@ -208,8 +216,9 @@ function EtkezesItem({
       ) : null}
 
       {canSetup ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-zinc-500">
+        <details className="group text-sm">
+          <summary className={`${summaryClass}`}>
+            <SummaryChevron />
             Étkezés szerkesztése
           </summary>
           <div className="mt-2 flex flex-wrap items-end gap-2">
@@ -236,7 +245,7 @@ function EtkezesItem({
               <button type="submit" className={dangerClass}>
                 Étkezés törlése
               </button>
-              <span className="text-zinc-500">
+              <span className="text-muted">
                 A javaslatai és szavazatai is törlődnek.
               </span>
             </form>
@@ -268,9 +277,7 @@ function JavaslatItem({
   return (
     <li
       className={`flex flex-col gap-2 rounded-xl border p-3 ${
-        winner
-          ? "border-green-600 dark:border-green-500"
-          : "border-zinc-200 dark:border-zinc-800"
+        winner ? "border-success-solid" : "border-line"
       }`}
     >
       <div className="flex items-start justify-between gap-4">
@@ -278,20 +285,21 @@ function JavaslatItem({
           <span className="font-medium">
             {javaslat.helyezes > 0 ? `${javaslat.helyezes}. ` : ""}
             {javaslat.name}
-            {winner ? " 🏆" : ""}
+            {winner ? (
+              <Trophy
+                aria-label="nyertes"
+                className="ml-1.5 inline size-3.5 align-[-2px] text-success"
+              />
+            ) : null}
           </span>
           {javaslat.note !== "" ? (
-            <span className="text-sm text-zinc-600 dark:text-zinc-400">
-              {javaslat.note}
-            </span>
+            <span className="text-sm text-muted">{javaslat.note}</span>
           ) : null}
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-muted">
             Javasolta: {javaslat.addedByName}
           </span>
         </div>
-        <span className="shrink-0 text-sm text-zinc-600 dark:text-zinc-400">
-          {darab} támogató
-        </span>
+        <span className="shrink-0 text-sm text-muted">{darab} támogató</span>
       </div>
 
       {darab > 0 ? (
@@ -351,7 +359,7 @@ function JavaslatItem({
                 key={v.vendegId}
                 className="flex flex-wrap items-center gap-2 text-sm"
               >
-                <span className="text-zinc-500">{v.name} nevében:</span>
+                <span className="text-muted">{v.name} nevében:</span>
                 <form
                   action={setSzavazatAction.bind(
                     null,

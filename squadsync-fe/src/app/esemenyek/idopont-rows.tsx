@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { secondaryButtonClass } from "@/lib/ui";
+import { inputClass as baseInputClass, secondaryButtonClass } from "@/lib/ui";
 import { MAX_IDOPONTOK } from "./limits";
 
 type IdopontRow = {
@@ -13,8 +13,7 @@ type IdopontRow = {
   endTime: string;
 };
 
-export const inputClass =
-  "min-w-0 rounded-xl border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
+export const inputClass = baseInputClass;
 
 /**
  * The Időpont fields shared by the propose form and the "+ Időpont
@@ -42,14 +41,14 @@ export function IdopontRows({
       <legend className="mb-1 font-medium">
         {single ? "Új időpont" : "Időpontok"}
       </legend>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         Budapesti idő szerint. A befejezés nem kötelező, és több nappal későbbi
         is lehet. Egész napos időpontnál csak a napokat add meg.
       </p>
       {rows.map((row, i) => (
         <div
           key={row.key}
-          className="flex flex-col gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
+          className="flex flex-col gap-3 rounded-2xl border border-line p-4"
         >
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">
@@ -61,7 +60,7 @@ export function IdopontRows({
                 onClick={() =>
                   setRows((rs) => rs.filter((r) => r.key !== row.key))
                 }
-                className="text-sm text-zinc-500 underline underline-offset-4 hover:opacity-80"
+                className="text-sm text-muted underline underline-offset-4 hover:opacity-90"
               >
                 Törlés
               </button>
@@ -90,7 +89,7 @@ export function IdopontRows({
                 : "grid-cols-[auto_1fr_1fr]"
             }`}
           >
-            <span className="text-sm text-zinc-500">
+            <span className="text-sm text-muted">
               {row.egeszNapos ? "Első nap" : "Kezdés"}
             </span>
             <input
@@ -112,7 +111,7 @@ export function IdopontRows({
               onChange={(e) => setRow(row.key, { startTime: e.target.value })}
               className={inputClass}
             />
-            <span className="text-sm text-zinc-500">
+            <span className="text-sm text-muted">
               {row.egeszNapos ? "Utolsó nap" : "Vége"}
             </span>
             <input

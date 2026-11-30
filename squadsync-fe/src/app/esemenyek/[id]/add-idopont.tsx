@@ -40,7 +40,7 @@ export function AddIdopont({ esemenyId }: { esemenyId: string }) {
     <form action={action} className="flex flex-col gap-4">
       <IdopontRows key={round} single />
       {state.error ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {state.error}
         </p>
       ) : null}

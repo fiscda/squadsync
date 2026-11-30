@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { buttonClass } from "@/lib/ui";
 
 export default function ErrorPage({
   error,
@@ -18,11 +19,7 @@ export default function ErrorPage({
       <p className="text-lg">
         Most nem sikerült betölteni az oldalt. Próbáld újra kicsit később.
       </p>
-      <button
-        type="button"
-        onClick={() => retry()}
-        className="rounded-full bg-foreground px-5 py-3 font-medium text-background transition-opacity hover:opacity-80"
-      >
+      <button type="button" onClick={() => retry()} className={buttonClass}>
         Újrapróbálom
       </button>
     </main>

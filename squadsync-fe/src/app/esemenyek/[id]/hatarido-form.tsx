@@ -1,11 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { buttonClass, secondaryButtonClass } from "@/lib/ui";
+import { buttonClass, inputClass, secondaryButtonClass } from "@/lib/ui";
 import { type HataridoState, setHataridoAction } from "../actions";
-
-const inputClass =
-  "min-w-0 rounded-xl border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
 
 /**
  * The Szervező sets, changes or clears the voting Határidő while the
@@ -29,7 +26,7 @@ export function HataridoForm({
   return (
     <form action={action} className="flex flex-col gap-2">
       <span className="text-sm font-medium">Szavazási határidő</span>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         Amikor lejár, Discordon üzenetet kapsz az időpontok állásáról, és onnan
         is véglegesíthetsz. A szavazás ezután is nyitva marad.
       </p>
@@ -70,7 +67,7 @@ export function HataridoForm({
         ) : null}
       </div>
       {state.error ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {state.error}
         </p>
       ) : null}

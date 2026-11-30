@@ -4,6 +4,7 @@ import {
   buttonClass,
   cardClass,
   formatDate,
+  inputSmClass as inputClass,
   secondaryButtonClass,
 } from "@/lib/ui";
 import { getEsemenyMeghivok } from "@/lib/vendeg";
@@ -15,9 +16,6 @@ import {
   revokeEsemenyMeghivoAction,
   setVendegVisszajelzesAction,
 } from "./actions";
-
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
 
 /** Why a Vendég change was refused (see runVendegChange), or null. */
 const vendegHibak: Record<string, string> = {
@@ -75,10 +73,10 @@ export async function VendegekSection({
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">
+      <h2 className="text-lg font-semibold tracking-tight">
         Vendégek ({esemeny.vendegek.length})
       </h2>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         A vendégek csak ezt az eseményt látják, a csoportot és a többi eseményt
         nem. A helyezésbe nem számítanak bele, a létszámba igen.
       </p>
@@ -124,12 +122,12 @@ export async function VendegekSection({
       {joinable ? (
         <div className="flex flex-col gap-3">
           <h3 className="font-semibold">Esemény-meghívó linkek</h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-muted">
             Aki megnyitja a linket és belép Discorddal, vendég lesz ezen az
             eseményen. A link lezajlás vagy elmaradás után nem működik.
           </p>
           {meghivok.length === 0 ? (
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-muted">
               Még nincs érvényes esemény-meghívó link.
             </p>
           ) : (
@@ -152,7 +150,7 @@ export async function VendegekSection({
                       </button>
                     </form>
                   </div>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-muted">
                     Létrehozva: {formatDate(m.createdAt)}
                   </p>
                 </li>
@@ -188,12 +186,12 @@ function VendegItem({
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-medium">{vendeg.name}</span>
-      <span className="text-zinc-500">({who})</span>
+      <span className="text-muted">({who})</span>
       {vendeg.canRemove ? (
         <form action={removeVendegAction.bind(null, esemenyId, vendeg.id)}>
           <button
             type="submit"
-            className={`${secondaryButtonClass} text-red-700 dark:text-red-400`}
+            className={`${secondaryButtonClass} text-danger`}
           >
             Eltávolítás
           </button>
@@ -204,9 +202,9 @@ function VendegItem({
 }
 
 const selectedClass: Record<Valasz, string> = {
-  igen: "border-green-600 bg-green-600 text-white",
-  talan: "border-amber-500 bg-amber-500 text-white",
-  nem: "border-red-600 bg-red-600 text-white",
+  igen: "border-success-solid bg-success-solid text-white",
+  talan: "border-warning-solid bg-warning-solid text-white",
+  nem: "border-danger-solid bg-danger-solid text-white",
 };
 
 /** The viewer answers the answerable Időpontok for their own Vendégek. */
@@ -254,10 +252,10 @@ function VendegValaszok({
                         type="submit"
                         aria-pressed={valasz === valaszOpt}
                         aria-label={`${v.name}: ${valaszLabel[valaszOpt]}`}
-                        className={`rounded-full border px-3 py-1 text-sm font-medium transition-opacity hover:opacity-80 ${
+                        className={`inline-flex h-8 items-center rounded-md border px-3 text-sm font-medium transition-colors ${
                           valasz === valaszOpt
                             ? selectedClass[valaszOpt]
-                            : "border-zinc-300 dark:border-zinc-700"
+                            : "border-line-strong bg-surface hover:bg-subtle"
                         }`}
                       >
                         {valaszLabel[valaszOpt]}

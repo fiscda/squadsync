@@ -1,10 +1,16 @@
+import { SummaryChevron } from "@/components/summary-chevron";
 import {
   type AgyAllas,
   getSzallas,
   type Szemely,
   type SzobaAllas,
 } from "@/lib/kiegeszito/szallas";
-import { secondaryButtonClass } from "@/lib/ui";
+import {
+  dangerSecondaryButtonClass,
+  inputSmClass as inputClass,
+  secondaryButtonClass,
+  summaryClass,
+} from "@/lib/ui";
 import {
   type KiegeszitoPanelProps,
   sajatVendegResztvevok,
@@ -25,10 +31,7 @@ import {
 import { ConfirmDelete } from "./confirm-delete";
 import { VendegAgyak } from "./vendeg-agyak";
 
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
-
-const dangerClass = `${secondaryButtonClass} text-red-700 dark:text-red-400`;
+const dangerClass = dangerSecondaryButtonClass;
 
 function nameOf(s: Szemely): string {
   return s.name === "" ? "Vendég" : s.name;
@@ -61,8 +64,9 @@ export async function SzallasPanel({
         <p className="text-sm whitespace-pre-line">{szallas.note}</p>
       ) : null}
       {canSetup ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-zinc-500">
+        <details className="group text-sm">
+          <summary className={`${summaryClass}`}>
+            <SummaryChevron />
             {szallas.note === ""
               ? "Szállás megnevezése"
               : "Megnevezés módosítása"}
@@ -87,17 +91,17 @@ export async function SzallasPanel({
       ) : null}
 
       {anySetup ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           {!veglegesitve
-            ? "🛏 Az ágyak a véglegesítés után számítanak."
+            ? "Az ágyak a véglegesítés után számítanak."
             : agyNelkul.length > 0
-              ? `🛏 ${agyNelkul.length} főnek nincs ágya: ${agyNelkul
+              ? `${agyNelkul.length} főnek nincs ágya: ${agyNelkul
                   .map(nameOf)
                   .join(", ")}`
-              : "🛏 Mindenkinek van ágya. ✓"}
+              : "Mindenkinek van ágya. ✓"}
         </p>
       ) : (
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted">
           Még nincs szoba.
           {isSzervezo
             ? ""
@@ -268,7 +272,7 @@ function SzobaItem({
 }) {
   const alvokCount = szoba.agyak.reduce((n, a) => n + a.alvok.length, 0);
   return (
-    <li className="flex flex-col gap-2 border-t border-zinc-200 pt-3 first:border-t-0 first:pt-0 dark:border-zinc-800">
+    <li className="flex flex-col gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
       <h4 className="font-medium">{szoba.name}</h4>
 
       {szoba.agyak.length > 0 ? (
@@ -288,12 +292,13 @@ function SzobaItem({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-zinc-500">Még nincs ágy ebben a szobában.</p>
+        <p className="text-sm text-muted">Még nincs ágy ebben a szobában.</p>
       )}
 
       {canSetup ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-zinc-500">
+        <details className="group text-sm">
+          <summary className={`${summaryClass}`}>
+            <SummaryChevron />
             Szoba szerkesztése
           </summary>
           <div className="mt-2 flex flex-col gap-3">
@@ -378,12 +383,12 @@ function AgyItem({
       <div className="flex items-start justify-between gap-4">
         <span>
           {label}{" "}
-          <span className="text-sm text-zinc-500">
+          <span className="text-sm text-muted">
             ({agy.capacity === 2 ? "kétszemélyes" : "egyszemélyes"})
           </span>
         </span>
         <span
-          className="shrink-0 text-sm text-zinc-600 dark:text-zinc-400"
+          className="shrink-0 text-sm text-muted"
           role="img"
           aria-label={`${agy.alvok.length}/${agy.capacity} hely foglalt`}
         >
@@ -443,8 +448,9 @@ function AgyItem({
       ) : null}
 
       {canSetup ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-zinc-500">
+        <details className="group text-sm">
+          <summary className={`${summaryClass}`}>
+            <SummaryChevron />
             Ágy szerkesztése
           </summary>
           <div className="mt-2 flex flex-col gap-2">

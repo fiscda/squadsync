@@ -8,19 +8,18 @@ import { RaeresCalendar } from "./raeres-calendar";
 
 export default function RaeresPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-12">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 sm:px-8 sm:py-10">
       <div className="flex flex-col gap-2">
-        <Link href="/" className={`${linkClass} text-sm`}>
-          ← Főoldal
-        </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">Ráérésem</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-[1.75rem]">
+          Ráérésem
+        </h1>
+        <p className="text-sm text-muted">
           Jelöld meg, mely napokon érsz rá. A Ráérésed minden csoportodban
           ugyanaz, és csak a csoporttársaid látják, hogy hányan érnek rá egy
           napon. Nem látják, ki mikor, és az okot sem.
         </p>
       </div>
-      <Suspense fallback={<p className="text-zinc-500">Betöltés…</p>}>
+      <Suspense fallback={<p className="text-muted">Betöltés…</p>}>
         <Calendar />
       </Suspense>
     </main>

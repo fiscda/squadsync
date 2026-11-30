@@ -1,14 +1,11 @@
 import type { Resztvevo } from "@/lib/backend";
 import type { Szallas } from "@/lib/kiegeszito/szallas";
-import { secondaryButtonClass } from "@/lib/ui";
+import { inputSmClass as inputClass, secondaryButtonClass } from "@/lib/ui";
 import {
   claimAgyForVendegAction,
   releaseFoglalasForVendegAction,
   setMasholAlszikForVendegAction,
 } from "./actions";
-
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700";
 
 /** The viewer gives their name-only Vendégek a bed, or marks them elsewhere. */
 export function VendegAgyak({

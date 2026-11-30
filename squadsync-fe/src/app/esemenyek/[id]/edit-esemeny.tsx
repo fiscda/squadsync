@@ -63,7 +63,7 @@ export function EditEsemeny({
   return (
     <form
       action={action}
-      className="flex flex-col gap-4 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"
+      className="flex flex-col gap-4 rounded-2xl border border-line p-4"
     >
       <label className="flex flex-col gap-1">
         <span className="font-medium">Cím</span>
@@ -79,7 +79,7 @@ export function EditEsemeny({
       </label>
       <label className="flex flex-col gap-1">
         <span className="font-medium">
-          Leírás <span className="text-sm text-zinc-500">(nem kötelező)</span>
+          Leírás <span className="text-sm text-muted">(nem kötelező)</span>
         </span>
         <textarea
           name="description"
@@ -92,7 +92,7 @@ export function EditEsemeny({
       </label>
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 font-medium">
-          Helyszín <span className="text-sm text-zinc-500">(nem kötelező)</span>
+          Helyszín <span className="text-sm text-muted">(nem kötelező)</span>
         </legend>
         <input
           name="helyszinName"
@@ -117,7 +117,7 @@ export function EditEsemeny({
         />
       </fieldset>
       {state.error ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {state.error}
         </p>
       ) : null}
